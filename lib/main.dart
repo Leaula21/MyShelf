@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'pages/accueil_page.dart';
 import 'pages/bibliotheque_page.dart';
+import 'pages/parcourir_page.dart';
 
 void main() {
   runApp(MyApp());
@@ -53,6 +54,8 @@ class _HomePageState extends State<HomePage> {
     switch (_selectedIndex) {
       case 0:
         return AccueilPage(onGoToBibliotheque: _goToBibliotheque);
+      case 1:
+        return ParcourirPage();
       case 2:
         return BibliothequePage();
       default:

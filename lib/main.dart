@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'pages/accueil_page.dart';
 import 'pages/bibliotheque_page.dart';
 import 'pages/parcourir_page.dart';
+import 'pages/profil_page.dart';
 
 void main() {
   runApp(MyApp());
@@ -23,12 +24,16 @@ class MyApp extends StatelessWidget {
 }
 
 class HomePage extends StatefulWidget {
+  final int initialIndex;
+
+  const HomePage({this.initialIndex = 0});
+
   @override
   State<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends State<HomePage> {
-  int _selectedIndex = 0;
+  late int _selectedIndex = widget.initialIndex;
 
   void _goToBibliotheque() {
     setState(() => _selectedIndex = 2);
@@ -58,6 +63,8 @@ class _HomePageState extends State<HomePage> {
         return ParcourirPage();
       case 2:
         return BibliothequePage();
+      case 4:
+        return ProfilPage();
       default:
         return PlaceholderPage(labels[_selectedIndex]);
     }

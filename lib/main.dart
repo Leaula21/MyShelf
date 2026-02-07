@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'pages/accueil_page.dart';
 import 'pages/bibliotheque_page.dart';
 import 'pages/parcourir_page.dart';
+import 'pages/profil_page.dart';
 
 void main() {
   runApp(MyApp());
@@ -58,6 +59,8 @@ class _HomePageState extends State<HomePage> {
         return ParcourirPage();
       case 2:
         return BibliothequePage();
+      case 4:
+        return ProfilPage();
       default:
         return PlaceholderPage(labels[_selectedIndex]);
     }

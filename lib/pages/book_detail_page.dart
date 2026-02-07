@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../main.dart';
 import 'author_page.dart';
+import 'user_profil_page.dart';
 
 class BookDetailPage extends StatelessWidget {
   final Map<String, dynamic> book;
@@ -188,13 +189,13 @@ class BookDetailPage extends StatelessWidget {
               SizedBox(height: 16),
 
               // Comments list
-              _buildCommentCard('Olivia', 4),
+              _buildCommentCard(context, 'Olivia', 4),
               SizedBox(height: 12),
-              _buildCommentCard('Olivia', 5),
+              _buildCommentCard(context, 'Lucas', 5),
               SizedBox(height: 12),
-              _buildCommentCard('Olivia', 5),
+              _buildCommentCard(context, 'Emma', 5),
               SizedBox(height: 12),
-              _buildCommentCard('Olivia', 5),
+              _buildCommentCard(context, 'Thomas', 4),
               SizedBox(height: 40),
             ],
           ),
@@ -272,7 +273,7 @@ class BookDetailPage extends StatelessWidget {
     );
   }
 
-  Widget _buildCommentCard(String author, int rating) {
+  Widget _buildCommentCard(BuildContext context, String author, int rating) {
     return Container(
       padding: EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -284,18 +285,41 @@ class BookDetailPage extends StatelessWidget {
         children: [
           Row(
             children: [
-              CircleAvatar(
-                radius: 16,
-                backgroundColor: Colors.grey[400],
-                child: Icon(Icons.person, size: 20, color: Colors.white),
-              ),
-              SizedBox(width: 8),
-              Text(
-                'Review by $author',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Colors.grey[700],
-                  fontWeight: FontWeight.w500,
+              GestureDetector(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => UserProfilPage(userName: author),
+                    ),
+                  );
+                },
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 16,
+                      backgroundColor: Color(0xFFE8A38C),
+                      child: Text(
+                        author[0],
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 8),
+                    Text(
+                      author,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFFE8A38C),
+                        fontWeight: FontWeight.w600,
+                        decoration: TextDecoration.underline,
+                        decorationColor: Color(0xFFE8A38C),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               Spacer(),

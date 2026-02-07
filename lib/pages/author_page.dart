@@ -181,7 +181,7 @@ class AuthorPage extends StatelessWidget {
         'title': 'Second ouvrage',
         'author': authorName,
         'year': '2022',
-        'coverColor': Color(0xFFE8A38C),
+        'coverColor': Color(0xFFE8A38C), 
         'rating': 4.2,
       },
     ];

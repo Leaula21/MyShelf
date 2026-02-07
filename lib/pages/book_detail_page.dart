@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../main.dart';
 
 class BookDetailPage extends StatelessWidget {
   final Map<String, dynamic> book;
@@ -186,7 +187,7 @@ class BookDetailPage extends StatelessWidget {
           ),
         ),
       ),
-      bottomNavigationBar: _buildBottomNav(),
+      bottomNavigationBar: _buildBottomNav(context),
     );
   }
 
@@ -308,7 +309,7 @@ class BookDetailPage extends StatelessWidget {
     );
   }
 
-  Widget _buildBottomNav() {
+  Widget _buildBottomNav(BuildContext context) {
     return Container(
       height: 70,
       decoration: BoxDecoration(
@@ -321,37 +322,47 @@ class BookDetailPage extends StatelessWidget {
           ),
         ],
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          _buildNavItem(Icons.home, 'Accueil', false),
-          _buildNavItem(Icons.search, 'Parcourir', false),
-          _buildNavItem(Icons.library_books, 'Bibliothèque', true),
-          _buildNavItem(Icons.favorite_border, 'Favoris', false),
-          _buildNavItem(Icons.person_outline, 'Profil', false),
-        ],
+      child: SafeArea(
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            _buildNavItem(context, Icons.home, 'Accueil', 0),
+            _buildNavItem(context, Icons.search, 'Parcourir', 1),
+            _buildNavItem(context, Icons.library_books, 'Bibliothèque', 2),
+            _buildNavItem(context, Icons.favorite, 'Favoris', 3),
+            _buildNavItem(context, Icons.person, 'Profil', 4),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildNavItem(IconData icon, String label, bool isActive) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(
-          icon,
-          color: isActive ? Color(0xFFECC77D) : Colors.grey[400],
-          size: 24,
-        ),
-        SizedBox(height: 4),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 10,
-            color: isActive ? Color(0xFFECC77D) : Colors.grey[400],
+  Widget _buildNavItem(BuildContext context, IconData icon, String label, int index) {
+    return InkWell(
+      onTap: () {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => HomePage(initialIndex: index)),
+          (route) => false,
+        );
+      },
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            icon,
+            color: Colors.grey[400],
+            size: 24,
           ),
-        ),
-      ],
+          SizedBox(height: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 10,
+              color: Colors.grey[400],
+            ),
+          ),
+        ],
+      ),
     );
   }
 

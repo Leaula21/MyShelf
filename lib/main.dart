@@ -24,12 +24,16 @@ class MyApp extends StatelessWidget {
 }
 
 class HomePage extends StatefulWidget {
+  final int initialIndex;
+
+  const HomePage({this.initialIndex = 0});
+
   @override
   State<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends State<HomePage> {
-  int _selectedIndex = 0;
+  late int _selectedIndex = widget.initialIndex;
 
   void _goToBibliotheque() {
     setState(() => _selectedIndex = 2);

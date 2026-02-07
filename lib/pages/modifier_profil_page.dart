@@ -6,14 +6,10 @@ class ModifierProfilPage extends StatefulWidget {
 }
 
 class _ModifierProfilPageState extends State<ModifierProfilPage> {
-  final _nameController = TextEditingController(text: 'Utilisateur');
-  final _emailController = TextEditingController(text: 'user@email.com');
   final _bioController = TextEditingController();
 
   @override
   void dispose() {
-    _nameController.dispose();
-    _emailController.dispose();
     _bioController.dispose();
     super.dispose();
   }
@@ -88,23 +84,6 @@ class _ModifierProfilPageState extends State<ModifierProfilPage> {
                 ),
               ),
               SizedBox(height: 32),
-
-              // Name field
-              _buildField(
-                label: "Nom d'utilisateur",
-                controller: _nameController,
-                icon: Icons.person_outline,
-              ),
-              SizedBox(height: 20),
-
-              // Email field
-              _buildField(
-                label: "Email",
-                controller: _emailController,
-                icon: Icons.email_outlined,
-                keyboardType: TextInputType.emailAddress,
-              ),
-              SizedBox(height: 20),
 
               // Description field
               _buildField(

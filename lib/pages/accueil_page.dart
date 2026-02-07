@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'book_detail_page.dart';
 
 class AccueilPage extends StatelessWidget {
   final VoidCallback onGoToBibliotheque;
@@ -88,7 +89,7 @@ class AccueilPage extends StatelessWidget {
                   scrollDirection: Axis.horizontal,
                   itemCount: 3,
                   itemBuilder: (context, index) {
-                    return _buildBookCard(index);
+                    return _buildBookCard(context, index);
                   },
                 ),
               ),
@@ -283,23 +284,35 @@ class AccueilPage extends StatelessWidget {
     );
   }
 
-  Widget _buildBookCard(int index) {
-    final List<Map<String, String>> bookData = [
+  Widget _buildBookCard(BuildContext context, int index) {
+    final List<Map<String, dynamic>> bookData = [
       {
         'title': 'Portrait Photography',
         'author': 'Adam Silver',
+        'coverColor': Color(0xFFE8A38C),
       },
       {
         'title': 'Great Travel At Desert',
         'author': 'Sanchit Howdy',
+        'coverColor': Color(0xFFECC77D),
       },
       {
         'title': 'Tips Of Simple Lifestyle',
         'author': 'Bratt Smith',
+        'coverColor': Color(0xFF6B8E7A),
       },
     ];
 
-    return Container(
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => BookDetailPage(book: bookData[index]),
+          ),
+        );
+      },
+      child: Container(
       width: 140,
       margin: EdgeInsets.only(right: 16),
       child: Column(
@@ -310,18 +323,21 @@ class AccueilPage extends StatelessWidget {
             height: 200,
             width: 140,
             decoration: BoxDecoration(
-              color: Colors.grey[300],
+              color: bookData[index]['coverColor'],
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: Color(0xFFE0E0E0),
-                width: 1,
-              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.1),
+                  blurRadius: 8,
+                  offset: Offset(0, 4),
+                ),
+              ],
             ),
             child: Center(
               child: Icon(
                 Icons.book,
                 size: 40,
-                color: Colors.grey[400],
+                color: Colors.white.withOpacity(0.3),
               ),
             ),
           ),
@@ -348,6 +364,7 @@ class AccueilPage extends StatelessWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }

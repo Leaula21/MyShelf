@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'book_detail_page.dart';
 
 class ParcourirPage extends StatefulWidget {
   @override
@@ -372,7 +373,16 @@ SizedBox(height: 20),
   }
 
   Widget _buildPopularBookCard(Map<String, dynamic> book) {
-    return Container(
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => BookDetailPage(book: book),
+          ),
+        );
+      },
+      child: Container(
       width: 140,
       margin: EdgeInsets.only(right: 16),
       child: Column(
@@ -453,11 +463,21 @@ SizedBox(height: 20),
           ),
         ],
       ),
+      ),
     );
   }
 
   Widget _buildRecentBookCard(Map<String, dynamic> book) {
-    return Container(
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => BookDetailPage(book: book),
+          ),
+        );
+      },
+      child: Container(
       margin: EdgeInsets.only(bottom: 16),
       padding: EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -528,6 +548,7 @@ SizedBox(height: 20),
             ),
           ),
         ],
+      ),
       ),
     );
   }

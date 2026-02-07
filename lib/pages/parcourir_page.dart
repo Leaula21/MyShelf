@@ -154,63 +154,96 @@ class _ParcourirPageState extends State<ParcourirPage> {
               SizedBox(height: 24),
 
               // Moods filter
-              Text(
-                "Humeur",
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
+             // Moods filter
+Text(
+  "Humeur",
+  style: TextStyle(
+    fontSize: 18,
+    fontWeight: FontWeight.bold,
+  ),
+),
+SizedBox(height: 12),
+SizedBox(
+  height: 190,
+  child: GridView.builder(
+    scrollDirection: Axis.horizontal,
+    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+      crossAxisCount: 2,
+      mainAxisSpacing: 12,
+      crossAxisSpacing: 12,
+      childAspectRatio: 1.05,
+    ),
+    itemCount: _moods.length,
+    itemBuilder: (context, index) {
+      bool isSelected = _selectedMoodIndex == index;
+      
+      // Couleurs pastels pour chaque humeur
+      final colors = [
+        Color(0xFF6B8DB8), // Bleu
+        Color(0xFFECC77D), // Jaune
+        Color(0xFF8DC9A3), // Vert
+        Color(0xFFDDA8CF), // Violet
+        Color(0xFFE8A38C), // Corail
+        Color(0xFFB8A8E8), // Lavande
+        Color(0xFFA8D8E8), // Bleu clair
+        Color(0xFFD4A574), // Beige
+      ];
+      
+      // Icônes pour chaque humeur
+      final icons = [
+        Icons.apps,
+        Icons.sentiment_satisfied_alt,
+        Icons.sentiment_dissatisfied,
+        Icons.auto_awesome,
+        Icons.self_improvement,
+        Icons.explore,
+        Icons.psychology,
+        Icons.cloud,
+      ];
+      
+      return GestureDetector(
+        onTap: () {
+          setState(() {
+            _selectedMoodIndex = index;
+          });
+        },
+        child: Column(
+          children: [
+            Container(
+              width: 60,
+              height: 60,
+              decoration: BoxDecoration(
+                color: isSelected 
+                    ? colors[index].withOpacity(0.9)
+                    : colors[index].withOpacity(0.3),
+                borderRadius: BorderRadius.circular(16),
               ),
-              SizedBox(height: 12),
-              Container(
-                height: 40,
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: _moods.length,
-                  itemBuilder: (context, index) {
-                    bool isSelected = _selectedMoodIndex == index;
-                    return GestureDetector(
-                      onTap: () {
-                        setState(() {
-                          _selectedMoodIndex = index;
-                        });
-                      },
-                      child: Container(
-                        margin: EdgeInsets.only(right: 10),
-                        padding: EdgeInsets.symmetric(horizontal: 14),
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? Color(0xFFE8A38C)
-                              : Color(0xFFFDE8E0),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Row(
-                          children: [
-                            Text(
-                              _moods[index]['emoji'],
-                              style: TextStyle(fontSize: 16),
-                            ),
-                            SizedBox(width: 6),
-                            Text(
-                              _moods[index]['name'],
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: isSelected
-                                    ? FontWeight.w600
-                                    : FontWeight.w500,
-                                color: isSelected
-                                    ? Colors.white
-                                    : Color(0xFF8B7355),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
+              child: Icon(
+                icons[index],
+                color: isSelected ? Colors.white : colors[index],
+                size: 28,
               ),
-              SizedBox(height: 20),
+            ),
+            SizedBox(height: 6),
+            Text(
+              _moods[index]['name'],
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: isSelected
+                    ? FontWeight.w600
+                    : FontWeight.w500,
+                color: isSelected
+                    ? Colors.black87
+                    : Colors.grey[600],
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  ),
+),
+SizedBox(height: 20),
 
               // Categories
               Text(

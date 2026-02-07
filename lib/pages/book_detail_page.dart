@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../main.dart';
+import 'author_page.dart';
 
 class BookDetailPage extends StatelessWidget {
   final Map<String, dynamic> book;
@@ -78,13 +79,25 @@ class BookDetailPage extends StatelessWidget {
                 textAlign: TextAlign.center,
               ),
               SizedBox(height: 4),
-              Text(
-                '$author - $year',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey[600],
+              GestureDetector(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => AuthorPage(authorName: author),
+                    ),
+                  );
+                },
+                child: Text(
+                  '$author - $year',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Color(0xFFE8A38C),
+                    decoration: TextDecoration.underline,
+                    decorationColor: Color(0xFFE8A38C),
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                textAlign: TextAlign.center,
               ),
               SizedBox(height: 20),
 

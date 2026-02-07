@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'book_detail_page.dart';
 
 class BibliothequePage extends StatefulWidget {
   @override
@@ -387,7 +388,16 @@ class _BibliothequePageState extends State<BibliothequePage> {
 
     final book = sampleBooks[index];
 
-    return Container(
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => BookDetailPage(book: book),
+          ),
+        );
+      },
+      child: Container(
       margin: EdgeInsets.only(bottom: 20),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -491,6 +501,7 @@ class _BibliothequePageState extends State<BibliothequePage> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

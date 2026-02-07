@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'modifier_profil_page.dart';
+import 'statistiques_page.dart';
 
 class ProfilPage extends StatefulWidget {
   @override
@@ -430,6 +431,14 @@ class _ProfilPageState extends State<ProfilPage> {
                 icon: Icons.bar_chart,
                 title: "Statistiques de lecture",
                 color: Color(0xFF7BA3C9),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => StatistiquesPage(),
+                    ),
+                  );
+                },
               ),
               _buildMenuItem(
                 icon: Icons.help_outline,

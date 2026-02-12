@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'pages/accueil_page.dart';
 import 'pages/bibliotheque_page.dart';
 import 'pages/parcourir_page.dart';
+import 'pages/communaute_page.dart';
 import 'pages/profil_page.dart';
 
 void main() {
@@ -43,7 +44,7 @@ class _HomePageState extends State<HomePage> {
     Icons.home,
     Icons.search,
     Icons.library_books,
-    Icons.favorite,
+    Icons.people,
     Icons.person,
   ];
 
@@ -51,7 +52,7 @@ class _HomePageState extends State<HomePage> {
     "Accueil",
     "Parcourir",
     "Bibliothèque",
-    "Favoris",
+    "Communauté",
     "Profil",
   ];
 
@@ -63,6 +64,8 @@ class _HomePageState extends State<HomePage> {
         return ParcourirPage();
       case 2:
         return BibliothequePage();
+      case 3:
+        return CommunautePage();
       case 4:
         return ProfilPage();
       default:

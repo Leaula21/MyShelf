@@ -366,7 +366,7 @@ class BookDetailPage extends StatelessWidget {
             _buildNavItem(context, Icons.home, 'Accueil', 0),
             _buildNavItem(context, Icons.search, 'Parcourir', 1),
             _buildNavItem(context, Icons.library_books, 'Bibliothèque', 2),
-            _buildNavItem(context, Icons.favorite, 'Favoris', 3),
+            _buildNavItem(context, Icons.people, 'Communauté', 3),
             _buildNavItem(context, Icons.person, 'Profil', 4),
           ],
         ),

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'modifier_profil_page.dart';
 import 'statistiques_page.dart';
+import 'infos_personnelles_page.dart';
+import 'user_profil_page.dart';
 
 class ProfilPage extends StatefulWidget {
   @override
@@ -12,6 +14,268 @@ class _ProfilPageState extends State<ProfilPage> {
   int _goalValue = 4;
 
   final List<String> _periods = ['Semaine', 'Mois', 'Année'];
+
+  List<Map<String, dynamic>> _followers = [
+    {'name': 'Olivia', 'color': Color(0xFFE8A38C)},
+    {'name': 'Lucas', 'color': Color(0xFF7BA3C9)},
+    {'name': 'Emma', 'color': Color(0xFF9B8AC4)},
+    {'name': 'Thomas', 'color': Color(0xFF8DC9A3)},
+    {'name': 'Sophie', 'color': Color(0xFFECC77D)},
+  ];
+
+  List<Map<String, dynamic>> _following = [
+    {'name': 'Olivia', 'color': Color(0xFFE8A38C)},
+    {'name': 'Emma', 'color': Color(0xFF9B8AC4)},
+    {'name': 'Nathan', 'color': Color(0xFFD4A574)},
+  ];
+
+  void _showFollowersModal() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setModalState) => Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.6,
+          ),
+          decoration: BoxDecoration(
+            color: Color(0xFFFDF5EC),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(25)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: EdgeInsets.only(top: 12),
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey[300],
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.all(20),
+                child: Text(
+                  "Mes abonnés (${_followers.length})",
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+              ),
+              Flexible(
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  padding: EdgeInsets.symmetric(horizontal: 20),
+                  itemCount: _followers.length,
+                  itemBuilder: (context, index) {
+                    final person = _followers[index];
+                    return Container(
+                      margin: EdgeInsets.only(bottom: 10),
+                      padding: EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Row(
+                        children: [
+                          GestureDetector(
+                            onTap: () {
+                              Navigator.pop(context);
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => UserProfilPage(userName: person['name']),
+                                ),
+                              );
+                            },
+                            child: Row(
+                              children: [
+                                CircleAvatar(
+                                  radius: 22,
+                                  backgroundColor: person['color'],
+                                  child: Text(
+                                    person['name'][0],
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(width: 14),
+                                Text(
+                                  person['name'],
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Spacer(),
+                          GestureDetector(
+                            onTap: () {
+                              setModalState(() {
+                                _followers.removeAt(index);
+                              });
+                              setState(() {});
+                            },
+                            child: Container(
+                              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: Colors.red[50],
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                "Retirer",
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.red[400],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+              SizedBox(height: 20),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showFollowingModal() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setModalState) => Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.6,
+          ),
+          decoration: BoxDecoration(
+            color: Color(0xFFFDF5EC),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(25)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: EdgeInsets.only(top: 12),
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey[300],
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.all(20),
+                child: Text(
+                  "Mes abonnements (${_following.length})",
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+              ),
+              Flexible(
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  padding: EdgeInsets.symmetric(horizontal: 20),
+                  itemCount: _following.length,
+                  itemBuilder: (context, index) {
+                    final person = _following[index];
+                    return Container(
+                      margin: EdgeInsets.only(bottom: 10),
+                      padding: EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Row(
+                        children: [
+                          GestureDetector(
+                            onTap: () {
+                              Navigator.pop(context);
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => UserProfilPage(userName: person['name']),
+                                ),
+                              );
+                            },
+                            child: Row(
+                              children: [
+                                CircleAvatar(
+                                  radius: 22,
+                                  backgroundColor: person['color'],
+                                  child: Text(
+                                    person['name'][0],
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(width: 14),
+                                Text(
+                                  person['name'],
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Spacer(),
+                          GestureDetector(
+                            onTap: () {
+                              setModalState(() {
+                                _following.removeAt(index);
+                              });
+                              setState(() {});
+                            },
+                            child: Container(
+                              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              decoration: BoxDecoration(
+                                border: Border.all(color: Color(0xFFE8A38C), width: 1.5),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                "Se désabonner",
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFFE8A38C),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+              SizedBox(height: 20),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   void _showGoalPicker() {
     int tempGoal = _goalValue;
@@ -271,6 +535,38 @@ class _ProfilPageState extends State<ProfilPage> {
                   ],
                 ),
               ),
+              SizedBox(height: 16),
+
+              // Preview public profile
+              GestureDetector(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => UserProfilPage(userName: 'Utilisateur'),
+                    ),
+                  );
+                },
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.visibility,
+                      size: 18,
+                      color: Color(0xFFE8A38C),
+                    ),
+                    SizedBox(width: 6),
+                    Text(
+                      "Voir mon profil public",
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFFE8A38C),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               SizedBox(height: 30),
 
               // Stats row
@@ -290,11 +586,15 @@ class _ProfilPageState extends State<ProfilPage> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                    _buildStat("12", "Livres lus"),
+                    GestureDetector(
+                      onTap: _showFollowersModal,
+                      child: _buildStat("${_followers.length}", "Abonnés"),
+                    ),
                     Container(width: 1, height: 40, color: Colors.grey[200]),
-                    _buildStat("3", "En cours"),
-                    Container(width: 1, height: 40, color: Colors.grey[200]),
-                    _buildStat("5", "Étagères"),
+                    GestureDetector(
+                      onTap: _showFollowingModal,
+                      child: _buildStat("${_following.length}", "Abonnements"),
+                    ),
                   ],
                 ),
               ),
@@ -436,6 +736,19 @@ class _ProfilPageState extends State<ProfilPage> {
                     context,
                     MaterialPageRoute(
                       builder: (_) => StatistiquesPage(),
+                    ),
+                  );
+                },
+              ),
+              _buildMenuItem(
+                icon: Icons.lock_outline,
+                title: "Informations personnelles",
+                color: Color(0xFFE8A38C),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => InfosPersonnellesPage(),
                     ),
                   );
                 },

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../main.dart';
 import 'author_page.dart';
-import 'user_profil_page.dart';
 
 class BookDetailPage extends StatelessWidget {
   final Map<String, dynamic> book;
@@ -286,14 +285,7 @@ class BookDetailPage extends StatelessWidget {
           Row(
             children: [
               GestureDetector(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => UserProfilPage(userName: author),
-                    ),
-                  );
-                },
+                onTap: null,
                 child: Row(
                   children: [
                     CircleAvatar(

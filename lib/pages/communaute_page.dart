@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'user_profil_page.dart';
 
 class CommunautePage extends StatelessWidget {
   final List<Map<String, dynamic>> _activities = [
@@ -122,15 +121,7 @@ class CommunautePage extends StatelessWidget {
           Row(
             children: [
               GestureDetector(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          UserProfilPage(userName: activity['user']),
-                    ),
-                  );
-                },
+                onTap: null,
                 child: Row(
                   children: [
                     CircleAvatar(

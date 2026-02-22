@@ -154,7 +154,7 @@ class _ProfilPageState extends State<ProfilPage> {
                                   onTap: () {
                                     Navigator.pop(context);
                                     Navigator.push(context,
-                                        MaterialPageRoute(builder: (_) => UserProfilPage(userName: name)));
+                                        MaterialPageRoute(builder: (_) => UserProfilPage(userId: p['id'] as int)));
                                   },
                                   child: Row(
                                     children: [
@@ -234,7 +234,7 @@ class _ProfilPageState extends State<ProfilPage> {
                                   onTap: () {
                                     Navigator.pop(context);
                                     Navigator.push(context,
-                                        MaterialPageRoute(builder: (_) => UserProfilPage(userName: name)));
+                                        MaterialPageRoute(builder: (_) => UserProfilPage(userId: p['id'] as int)));
                                   },
                                   child: Row(
                                     children: [
@@ -463,7 +463,7 @@ class _ProfilPageState extends State<ProfilPage> {
               // Preview public profile
               GestureDetector(
                 onTap: () => Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => UserProfilPage(userName: username))),
+                    MaterialPageRoute(builder: (_) => UserProfilPage(userId: _user!['id'] as int))),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [

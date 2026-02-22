@@ -1,251 +1,108 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import '../services/auth_service.dart';
+import '../services/api_service.dart';
 
 class UserProfilPage extends StatefulWidget {
-  final String userName;
+  final int userId;
 
-  const UserProfilPage({required this.userName});
+  const UserProfilPage({required this.userId});
 
   @override
   State<UserProfilPage> createState() => _UserProfilPageState();
 }
 
 class _UserProfilPageState extends State<UserProfilPage> {
+  bool _isLoading  = true;
   bool _isFollowing = false;
-  final Map<String, bool> _shelfExpanded = {
-    'Favoris': true,
-    'En cours': true,
-  };
+  Map<String, dynamic>? _user;
 
-  // Données simulées par utilisateur
-  static final Map<String, Map<String, dynamic>> _usersData = {
-    'Olivia': {
-      'description': 'Passionnée de romans et de thrillers.',
-      'booksRead': 24,
-      'reviews': 12,
-      'followers': 156,
-      'following': 42,
-      'avatarColor': Color(0xFFE8A38C),
-      'followersList': [
-        {'name': 'Lucas', 'color': Color(0xFF7BA3C9)},
-        {'name': 'Emma', 'color': Color(0xFF9B8AC4)},
-        {'name': 'Thomas', 'color': Color(0xFF8DC9A3)},
-        {'name': 'Sophie', 'color': Color(0xFFECC77D)},
-        {'name': 'Nathan', 'color': Color(0xFFD4A574)},
-      ],
-      'followingList': [
-        {'name': 'Emma', 'color': Color(0xFF9B8AC4)},
-        {'name': 'Thomas', 'color': Color(0xFF8DC9A3)},
-        {'name': 'Clara', 'color': Color(0xFFE8A38C)},
-      ],
-      'recentBooks': [
-        {'title': 'The Alchemist', 'author': 'Paulo Coelho', 'rating': 5},
-        {'title': '1984', 'author': 'George Orwell', 'rating': 4},
-        {'title': 'Dune', 'author': 'Frank Herbert', 'rating': 5},
-      ],
-    },
-    'Lucas': {
-      'description': 'Fan de science-fiction et de fantasy.',
-      'booksRead': 31,
-      'reviews': 18,
-      'followers': 89,
-      'following': 67,
-      'avatarColor': Color(0xFF7BA3C9),
-      'followersList': [
-        {'name': 'Olivia', 'color': Color(0xFFE8A38C)},
-        {'name': 'Emma', 'color': Color(0xFF9B8AC4)},
-        {'name': 'Hugo', 'color': Color(0xFFD4A574)},
-      ],
-      'followingList': [
-        {'name': 'Olivia', 'color': Color(0xFFE8A38C)},
-        {'name': 'Thomas', 'color': Color(0xFF8DC9A3)},
-        {'name': 'Emma', 'color': Color(0xFF9B8AC4)},
-        {'name': 'Léa', 'color': Color(0xFFECC77D)},
-      ],
-      'recentBooks': [
-        {'title': 'Dune', 'author': 'Frank Herbert', 'rating': 5},
-        {'title': 'Project Hail Mary', 'author': 'Andy Weir', 'rating': 5},
-        {'title': 'The Martian', 'author': 'Andy Weir', 'rating': 4},
-      ],
-    },
-    'Emma': {
-      'description': 'Lectrice assidue, toujours un livre à la main.',
-      'booksRead': 42,
-      'reviews': 25,
-      'followers': 312,
-      'following': 95,
-      'avatarColor': Color(0xFF9B8AC4),
-      'followersList': [
-        {'name': 'Olivia', 'color': Color(0xFFE8A38C)},
-        {'name': 'Lucas', 'color': Color(0xFF7BA3C9)},
-        {'name': 'Thomas', 'color': Color(0xFF8DC9A3)},
-        {'name': 'Sophie', 'color': Color(0xFFECC77D)},
-      ],
-      'followingList': [
-        {'name': 'Olivia', 'color': Color(0xFFE8A38C)},
-        {'name': 'Lucas', 'color': Color(0xFF7BA3C9)},
-        {'name': 'Nathan', 'color': Color(0xFFD4A574)},
-      ],
-      'recentBooks': [
-        {'title': 'The Midnight Library', 'author': 'Matt Haig', 'rating': 5},
-        {'title': 'Klara and the Sun', 'author': 'Kazuo Ishiguro', 'rating': 4},
-        {'title': 'Le Petit Prince', 'author': 'Antoine de Saint-Exupéry', 'rating': 5},
-      ],
-    },
-    'Thomas': {
-      'description': 'Amateur de développement personnel.',
-      'booksRead': 15,
-      'reviews': 7,
-      'followers': 34,
-      'following': 28,
-      'avatarColor': Color(0xFF8DC9A3),
-      'followersList': [
-        {'name': 'Olivia', 'color': Color(0xFFE8A38C)},
-        {'name': 'Lucas', 'color': Color(0xFF7BA3C9)},
-      ],
-      'followingList': [
-        {'name': 'Emma', 'color': Color(0xFF9B8AC4)},
-        {'name': 'Olivia', 'color': Color(0xFFE8A38C)},
-      ],
-      'recentBooks': [
-        {'title': 'Atomic Habits', 'author': 'James Clear', 'rating': 5},
-        {'title': 'Think And Grow Rich', 'author': 'Napoleon Hill', 'rating': 4},
-      ],
-    },
-  };
+  final Map<String, bool> _shelfExpanded = {'À lire': true, 'En cours': true};
 
-  Map<String, dynamic> _getUserData() {
-    if (_usersData.containsKey(widget.userName)) {
-      return _usersData[widget.userName]!;
-    }
-    return {
-      'description': 'Membre de MyShelf.',
-      'booksRead': 5,
-      'reviews': 2,
-      'followers': 10,
-      'following': 8,
-      'avatarColor': Color(0xFFECC77D),
-      'followersList': [
-        {'name': 'Olivia', 'color': Color(0xFFE8A38C)},
-      ],
-      'followingList': [
-        {'name': 'Lucas', 'color': Color(0xFF7BA3C9)},
-      ],
-      'recentBooks': [],
-    };
+  final List<Color> _avatarColors = [
+    Color(0xFFE8A38C), Color(0xFF7BA3C9), Color(0xFF9B8AC4),
+    Color(0xFF8DC9A3), Color(0xFFECC77D), Color(0xFFD4A574),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
   }
 
-  void _showPeopleModal(String title, List people) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => Container(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.6,
-        ),
-        decoration: BoxDecoration(
-          color: Color(0xFFFDF5EC),
-          borderRadius: BorderRadius.vertical(top: Radius.circular(25)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Handle bar
-            Padding(
-              padding: EdgeInsets.only(top: 12),
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey[300],
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.all(20),
-              child: Text(
-                title,
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            Flexible(
-              child: ListView.builder(
-                shrinkWrap: true,
-                padding: EdgeInsets.symmetric(horizontal: 20),
-                itemCount: people.length,
-                itemBuilder: (context, index) {
-                  final person = people[index];
-                  return GestureDetector(
-                    onTap: () {
-                      Navigator.pop(context);
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => UserProfilPage(userName: person['name']),
-                        ),
-                      );
-                    },
-                    child: Container(
-                      margin: EdgeInsets.only(bottom: 10),
-                      padding: EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Row(
-                        children: [
-                          CircleAvatar(
-                            radius: 22,
-                            backgroundColor: person['color'],
-                            child: Text(
-                              person['name'][0],
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                          SizedBox(width: 14),
-                          Expanded(
-                            child: Text(
-                              person['name'],
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          Icon(
-                            Icons.chevron_right,
-                            color: Colors.grey[400],
-                            size: 22,
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-            SizedBox(height: 20),
-          ],
-        ),
-      ),
-    );
+  Future<void> _loadData() async {
+    try {
+      final response = await http.get(
+        Uri.parse('${ApiService.baseUrl}/users/${widget.userId}'),
+      );
+      if (!mounted) return;
+      setState(() {
+        _user      = jsonDecode(response.body) as Map<String, dynamic>;
+        _isLoading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _toggleFollow() async {
+    final token = await AuthService.getToken();
+    if (token == null) return;
+    final headers = {'Authorization': 'Bearer $token'};
+
+    try {
+      if (_isFollowing) {
+        await http.delete(
+          Uri.parse('${ApiService.baseUrl}/users/${widget.userId}/follow'),
+          headers: headers,
+        );
+      } else {
+        await http.post(
+          Uri.parse('${ApiService.baseUrl}/users/${widget.userId}/follow'),
+          headers: headers,
+        );
+      }
+      setState(() {
+        final delta   = _isFollowing ? -1 : 1;
+        _isFollowing  = !_isFollowing;
+        if (_user != null) {
+          _user!['followers'] = (_user!['followers'] as int) + delta;
+        }
+      });
+    } catch (_) {}
   }
 
   @override
   Widget build(BuildContext context) {
-    final data = _getUserData();
-    final Color avatarColor = data['avatarColor'];
-    final List recentBooks = data['recentBooks'] as List;
-    final int followers = data['followers'] + (_isFollowing ? 1 : 0);
-    final int following = data['following'];
+    if (_isLoading) {
+      return Scaffold(
+        backgroundColor: Color(0xFFFDF5EC),
+        body: Center(child: CircularProgressIndicator(color: Color(0xFFECC77D))),
+      );
+    }
+
+    if (_user == null) {
+      return Scaffold(
+        backgroundColor: Color(0xFFFDF5EC),
+        appBar: AppBar(
+          backgroundColor: Color(0xFFFDF5EC),
+          elevation: 0,
+          leading: IconButton(
+            icon: Icon(Icons.arrow_back_ios, color: Colors.black87),
+            onPressed: () => Navigator.pop(context),
+          ),
+        ),
+        body: Center(child: Text("Utilisateur introuvable", style: TextStyle(color: Colors.grey))),
+      );
+    }
+
+    final username  = _user!['username'] as String? ?? 'Utilisateur';
+    final bio       = _user!['bio'] as String? ?? 'Membre de MyShelf.';
+    final followers = _user!['followers'] as int? ?? 0;
+    final following = _user!['following'] as int? ?? 0;
+    final initial   = username[0].toUpperCase();
+    final color     = _avatarColors[username.codeUnitAt(0) % _avatarColors.length];
 
     return Scaffold(
       backgroundColor: Color(0xFFFDF5EC),
@@ -258,12 +115,8 @@ class _UserProfilPageState extends State<UserProfilPage> {
         ),
         centerTitle: true,
         title: Text(
-          "Profil - Autre utilisateur",
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w500,
-            color: Colors.grey[600],
-          ),
+          "Profil",
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: Colors.grey[600]),
         ),
       ),
       body: SingleChildScrollView(
@@ -271,131 +124,46 @@ class _UserProfilPageState extends State<UserProfilPage> {
           padding: EdgeInsets.symmetric(horizontal: 24),
           child: Column(
             children: [
-              SizedBox(height: 20),
-
-              // MyShelf Logo
-              Text(
-                "MyShelf",
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 2,
-                  color: Colors.black87,
-                ),
-              ),
-              SizedBox(height: 30),
-
-              // Welcome text
-              Text(
-                "Bienvenue @user",
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.black87,
-                ),
-              ),
-              SizedBox(height: 24),
+              SizedBox(height: 10),
 
               // Avatar
               Container(
-                width: 100,
-                height: 100,
-                decoration: BoxDecoration(
-                  color: Colors.black87,
-                  shape: BoxShape.circle,
-                ),
+                width: 100, height: 100,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
                 child: Center(
-                  child: Icon(
-                    Icons.person,
-                    size: 50,
-                    color: Colors.white,
-                  ),
+                  child: Text(initial,
+                      style: TextStyle(fontSize: 40, fontWeight: FontWeight.bold, color: Colors.white)),
                 ),
               ),
               SizedBox(height: 16),
 
-              // Name
-              Text(
-                widget.userName,
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.black87,
-                ),
-              ),
-              SizedBox(height: 12),
+              // Username
+              Text(username,
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: Colors.black87)),
+              SizedBox(height: 8),
 
-              // Follow stats inline
+              // Bio
+              Text(bio,
+                  style: TextStyle(fontSize: 13, color: Colors.grey[500], fontStyle: FontStyle.italic),
+                  textAlign: TextAlign.center),
+              SizedBox(height: 16),
+
+              // Followers / Following / Follow button
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  GestureDetector(
-                    onTap: () => _showPeopleModal(
-                      "Abonnés",
-                      (data['followersList'] as List?) ?? [],
-                    ),
-                    child: Row(
-                      children: [
-                        Text(
-                          "$followers",
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFFE8A38C),
-                          ),
-                        ),
-                        Text(
-                          " Abonnés",
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: Colors.black87,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  _buildFollowStat("$followers", "Abonnés"),
+                  SizedBox(width: 24),
+                  _buildFollowStat("$following", "Suivis"),
                   SizedBox(width: 24),
                   GestureDetector(
-                    onTap: () => _showPeopleModal(
-                      "Abonnements",
-                      (data['followingList'] as List?) ?? [],
-                    ),
-                    child: Row(
-                      children: [
-                        Text(
-                          "$following",
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFFE8A38C),
-                          ),
-                        ),
-                        Text(
-                          " Suivis",
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: Colors.black87,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(width: 24),
-                  // Follow button as badge
-                  GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        _isFollowing = !_isFollowing;
-                      });
-                    },
+                    onTap: _toggleFollow,
                     child: Container(
                       padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                       decoration: BoxDecoration(
                         color: _isFollowing ? Colors.white : Color(0xFFE8A38C),
                         borderRadius: BorderRadius.circular(20),
-                        border: _isFollowing
-                            ? Border.all(color: Color(0xFFE8A38C), width: 2)
-                            : null,
+                        border: _isFollowing ? Border.all(color: Color(0xFFE8A38C), width: 2) : null,
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -409,8 +177,7 @@ class _UserProfilPageState extends State<UserProfilPage> {
                           Text(
                             _isFollowing ? "Suivi" : "Suivre",
                             style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 12, fontWeight: FontWeight.w600,
                               color: _isFollowing ? Color(0xFFE8A38C) : Colors.white,
                             ),
                           ),
@@ -420,39 +187,27 @@ class _UserProfilPageState extends State<UserProfilPage> {
                   ),
                 ],
               ),
-              SizedBox(height: 16),
-
-              // Description
-              Text(
-                "Average book enjoyer",
-                style: TextStyle(
-                  fontSize: 13,
-                  color: Colors.grey[500],
-                ),
-                textAlign: TextAlign.center,
-              ),
               SizedBox(height: 30),
 
               // Stats cards
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  _buildStatCard("54", "Livres cette année", Color(0xFFE8A38C)),
-                  _buildStatCard("8", "Etagères", Colors.black87),
-                  _buildStatCard("3", "commentaires", Colors.black87),
+                  _buildStatCard("$followers", "Abonnés",     Color(0xFFE8A38C)),
+                  _buildStatCard("$following", "Abonnements", Colors.black87),
+                  _buildStatCard("—",          "Livres lus",  Colors.black87),
                 ],
               ),
               SizedBox(height: 30),
 
-              // Favoris Section
-              _buildShelfHeader("Favoris"),
-              if (_shelfExpanded['Favoris']!) ...[
+              // Shelves (placeholder — will be connected later)
+              _buildShelfHeader("À lire"),
+              if (_shelfExpanded['À lire']!) ...[
                 SizedBox(height: 16),
                 _buildBookPlaceholderRow(),
               ],
               SizedBox(height: 20),
 
-              // En cours Section
               _buildShelfHeader("En cours"),
               if (_shelfExpanded['En cours']!) ...[
                 SizedBox(height: 16),
@@ -466,25 +221,24 @@ class _UserProfilPageState extends State<UserProfilPage> {
     );
   }
 
+  Widget _buildFollowStat(String value, String label) {
+    return Row(
+      children: [
+        Text(value,
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFFE8A38C))),
+        Text(" $label", style: TextStyle(fontSize: 14, color: Colors.black87)),
+      ],
+    );
+  }
+
   Widget _buildShelfHeader(String title) {
     bool isExpanded = _shelfExpanded[title] ?? true;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-            color: Colors.black87,
-          ),
-        ),
+        Text(title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: Colors.black87)),
         GestureDetector(
-          onTap: () {
-            setState(() {
-              _shelfExpanded[title] = !isExpanded;
-            });
-          },
+          onTap: () => setState(() => _shelfExpanded[title] = !isExpanded),
           child: Icon(
             isExpanded ? Icons.visibility : Icons.visibility_off,
             color: isExpanded ? Color(0xFFE8A38C) : Colors.grey[400],
@@ -503,33 +257,13 @@ class _UserProfilPageState extends State<UserProfilPage> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 10,
-              offset: Offset(0, 2),
-            ),
-          ],
+          boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: Offset(0, 2))],
         ),
         child: Column(
           children: [
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-                color: valueColor,
-              ),
-            ),
+            Text(value, style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: valueColor)),
             SizedBox(height: 4),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                color: Colors.grey[600],
-              ),
-              textAlign: TextAlign.center,
-            ),
+            Text(label, style: TextStyle(fontSize: 11, color: Colors.grey[600]), textAlign: TextAlign.center),
           ],
         ),
       ),
@@ -542,51 +276,22 @@ class _UserProfilPageState extends State<UserProfilPage> {
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         itemCount: 3,
-        itemBuilder: (context, index) {
-          return Container(
-            width: 120,
-            margin: EdgeInsets.only(right: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 120,
-                  height: 140,
-                  decoration: BoxDecoration(
-                    color: Colors.grey[300],
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Center(
-                    child: Icon(
-                      Icons.menu_book,
-                      size: 40,
-                      color: Colors.grey[400],
-                    ),
-                  ),
-                ),
-                SizedBox(height: 8),
-                Text(
-                  "Book Title",
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  "Author Name",
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: Colors.grey[600],
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          );
-        },
+        itemBuilder: (_, i) => Container(
+          width: 120,
+          margin: EdgeInsets.only(right: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 120, height: 140,
+                decoration: BoxDecoration(color: Colors.grey[200], borderRadius: BorderRadius.circular(12)),
+                child: Center(child: Icon(Icons.menu_book, size: 40, color: Colors.grey[400])),
+              ),
+              SizedBox(height: 8),
+              Text("—", style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+            ],
+          ),
+        ),
       ),
     );
   }

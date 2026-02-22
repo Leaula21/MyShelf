@@ -3,7 +3,15 @@
     "allow": [
       "Bash(flutter analyze:*)",
       "Bash(flutter emulators:*)",
-      "Bash(emulator:*)"
+      "Bash(emulator:*)",
+      "Bash(powershell.exe -Command \"New-Item -ItemType Directory -Force -Path ''C:\\\\Users\\\\lolam\\\\Documents\\\\CDA\\\\Library\\\\Myshelf_back\\\\config'', ''C:\\\\Users\\\\lolam\\\\Documents\\\\CDA\\\\Library\\\\Myshelf_back\\\\middleware'', ''C:\\\\Users\\\\lolam\\\\Documents\\\\CDA\\\\Library\\\\Myshelf_back\\\\routes'' | Out-Null; echo ''Dossiers créés''\")",
+      "Bash(powershell.exe -Command \"Get-Content ''C:\\\\Users\\\\lolam\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-lolam-Documents-CDA-Library-Myshelf-front\\\\tasks\\\\b8c271d.output'' | Select-Object -Last 15\")",
+      "Bash(powershell.exe -Command \"flutter devices 2>&1\")",
+      "Bash(powershell.exe -Command \"cd ''C:\\\\Users\\\\lolam\\\\Documents\\\\CDA\\\\Library\\\\Myshelf_front''; flutter run -d chrome 2>&1\")",
+      "Bash(powershell.exe -Command \"Get-Content ''C:\\\\Users\\\\lolam\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-lolam-Documents-CDA-Library-Myshelf-front\\\\tasks\\\\b8ecdae.output'' | Select-Object -Last 10\")",
+      "Bash(powershell.exe -Command \"Get-Content ''C:\\\\Users\\\\lolam\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-lolam-Documents-CDA-Library-Myshelf-front\\\\tasks\\\\b6c7495.output''\")",
+      "Bash(powershell.exe -Command \"adb kill-server; Start-Sleep 2; adb start-server; Start-Sleep 3; adb devices 2>&1\")",
+      "Bash(powershell.exe -Command \"cd ''C:\\\\Users\\\\lolam\\\\Documents\\\\CDA\\\\Library\\\\Myshelf_front''; flutter pub get 2>&1 | Select-Object -Last 3\")"
     ]
   }
 }

@@ -4,6 +4,7 @@ import 'pages/bibliotheque_page.dart';
 import 'pages/parcourir_page.dart';
 import 'pages/communaute_page.dart';
 import 'pages/profil_page.dart';
+import 'pages/login_page.dart';
 
 void main() {
   runApp(MyApp());
@@ -19,10 +20,16 @@ class MyApp extends StatelessWidget {
         fontFamily: 'Poppins',
         scaffoldBackgroundColor: Color(0xFFFDF5EC),
       ),
-      home: HomePage(),
+      home: LoginPage(),
+      routes: {
+        '/home':  (_) => HomePage(),
+        '/login': (_) => LoginPage(),
+      },
     );
   }
 }
+
+// ── Page principale ──────────────────────────────────────────
 
 class HomePage extends StatefulWidget {
   final int initialIndex;
@@ -58,18 +65,12 @@ class _HomePageState extends State<HomePage> {
 
   Widget _buildPage() {
     switch (_selectedIndex) {
-      case 0:
-        return AccueilPage(onGoToBibliotheque: _goToBibliotheque);
-      case 1:
-        return ParcourirPage();
-      case 2:
-        return BibliothequePage();
-      case 3:
-        return CommunautePage();
-      case 4:
-        return ProfilPage();
-      default:
-        return PlaceholderPage(labels[_selectedIndex]);
+      case 0: return AccueilPage(onGoToBibliotheque: _goToBibliotheque);
+      case 1: return ParcourirPage();
+      case 2: return BibliothequePage();
+      case 3: return CommunautePage();
+      case 4: return ProfilPage();
+      default: return SizedBox.shrink();
     }
   }
 
@@ -81,13 +82,7 @@ class _HomePageState extends State<HomePage> {
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: Colors.white,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 10,
-              offset: Offset(0, -2),
-            ),
-          ],
+          boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: Offset(0, -2))],
         ),
         child: SafeArea(
           child: Padding(
@@ -101,11 +96,7 @@ class _HomePageState extends State<HomePage> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        icons[index],
-                        color: isSelected ? Colors.black : Colors.grey,
-                        size: 24,
-                      ),
+                      Icon(icons[index], color: isSelected ? Colors.black : Colors.grey, size: 24),
                       SizedBox(height: 4),
                       Text(
                         labels[index],
@@ -122,22 +113,6 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class PlaceholderPage extends StatelessWidget {
-  final String title;
-
-  PlaceholderPage(this.title);
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Text(
-        title,
-        style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
       ),
     );
   }

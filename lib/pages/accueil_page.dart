@@ -46,7 +46,7 @@ class AccueilPage extends StatelessWidget {
                       context,
                       title: "Découvrir",
                       subtitle: "Les livres à découvrir",
-                      color: Color(0xFFE8A38C),
+                      color: Color(0xFFD4A373),
                       icon: Icons.arrow_forward,
                     ),
                   ),
@@ -58,7 +58,7 @@ class AccueilPage extends StatelessWidget {
                         context,
                         title: "Ma bibliothèque",
                         subtitle: "Vos livres, vos listes ...",
-                        color: Color(0xFFECC77D),
+                        color: Color(0xFFCDB4A0),
                         icon: Icons.arrow_forward,
                         decorationIcon: Icons.auto_stories,
                       ),
@@ -170,7 +170,7 @@ class AccueilPage extends StatelessWidget {
                     ),
                     child: Icon(
                       icon,
-                      color: color == Color(0xFFE8A38C) ? Color(0xFFE8A38C) : Colors.black,
+                      color: color == Color(0xFFD4A373) ? Color(0xFFD4A373) : Colors.black,
                       size: 20,
                     ),
                   ),
@@ -189,7 +189,7 @@ class AccueilPage extends StatelessWidget {
       padding: EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [Color(0xFFECC77D), Color(0xFFF5D494)],
+          colors: [Color(0xFFE2C5A8), Color(0xFFEDD5BC)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../models/book.dart';
+import '../services/api_service.dart';
 import 'book_detail_page.dart';
 
 class ParcourirPage extends StatefulWidget {
@@ -8,71 +10,78 @@ class ParcourirPage extends StatefulWidget {
 
 class _ParcourirPageState extends State<ParcourirPage> {
   int _selectedCategoryIndex = 0;
-  int _selectedMoodIndex = 0;
+  int _selectedMoodIndex     = 0;
+
+  final TextEditingController _searchController = TextEditingController();
+
+  // État de la recherche
+  List<Book> _searchResults  = [];
+  bool       _isSearching    = false;
+  bool       _hasSearched    = false;
+  String?    _searchError;
 
   final List<Map<String, dynamic>> _moods = [
-    {'name': 'Tous', 'emoji': '📚'},
-    {'name': 'Joyeux', 'emoji': '😊'},
-    {'name': 'Mélancolique', 'emoji': '😢'},
-    {'name': 'Inspiré', 'emoji': '✨'},
-    {'name': 'Détendu', 'emoji': '😌'},
-    {'name': 'Aventurier', 'emoji': '🌍'},
-    {'name': 'Concentré', 'emoji': '🧠'},
+    {'name': 'Tous',        'emoji': '📚'},
+    {'name': 'Joyeux',      'emoji': '😊'},
+    {'name': 'Mélancolique','emoji': '😢'},
+    {'name': 'Inspiré',     'emoji': '✨'},
+    {'name': 'Détendu',     'emoji': '😌'},
+    {'name': 'Aventurier',  'emoji': '🌍'},
+    {'name': 'Concentré',   'emoji': '🧠'},
     {'name': 'Nostalgique', 'emoji': '💭'},
   ];
 
   final List<Map<String, dynamic>> _categories = [
-    {'name': 'Tous', 'icon': Icons.apps},
-    {'name': 'Roman', 'icon': Icons.auto_stories},
-    {'name': 'Thriller', 'icon': Icons.psychology},
-    {'name': 'Science-fiction', 'icon': Icons.rocket_launch},
-    {'name': 'Fantasy', 'icon': Icons.castle},
-    {'name': 'Biographie', 'icon': Icons.person},
+    {'name': 'Tous',          'icon': Icons.apps},
+    {'name': 'Roman',         'icon': Icons.auto_stories},
+    {'name': 'Thriller',      'icon': Icons.psychology},
+    {'name': 'Science-fiction','icon': Icons.rocket_launch},
+    {'name': 'Fantasy',       'icon': Icons.castle},
+    {'name': 'Biographie',    'icon': Icons.person},
   ];
 
+  // Livres populaires statiques (en attendant un vrai endpoint)
   final List<Map<String, dynamic>> _popularBooks = [
-    {
-      'title': 'Dune',
-      'author': 'Frank Herbert',
-      'rating': 4.8,
-      'coverColor': Color(0xFFD4A574),
-    },
-    {
-      'title': '1984',
-      'author': 'George Orwell',
-      'rating': 4.7,
-      'coverColor': Color(0xFF6B8E7A),
-    },
-    {
-      'title': 'Le Petit Prince',
-      'author': 'Antoine de Saint-Exupéry',
-      'rating': 4.9,
-      'coverColor': Color(0xFF7BA3C9),
-    },
+    {'title': 'Dune',          'author': 'Frank Herbert',              'rating': 4.8, 'coverColor': Color(0xFFD4A574)},
+    {'title': '1984',          'author': 'George Orwell',              'rating': 4.7, 'coverColor': Color(0xFF6B8E7A)},
+    {'title': 'Le Petit Prince','author': 'Antoine de Saint-Exupéry', 'rating': 4.9, 'coverColor': Color(0xFF7BA3C9)},
   ];
 
-  final List<Map<String, dynamic>> _recentBooks = [
-    {
-      'title': 'Atomic Habits',
-      'author': 'James Clear',
-      'coverColor': Color(0xFFE8A38C),
-    },
-    {
-      'title': 'The Midnight Library',
-      'author': 'Matt Haig',
-      'coverColor': Color(0xFF9B8AC4),
-    },
-    {
-      'title': 'Project Hail Mary',
-      'author': 'Andy Weir',
-      'coverColor': Color(0xFF5B8DC9),
-    },
-    {
-      'title': 'Klara and the Sun',
-      'author': 'Kazuo Ishiguro',
-      'coverColor': Color(0xFFECC77D),
-    },
-  ];
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _search(String query) async {
+    if (query.trim().isEmpty) {
+      setState(() {
+        _searchResults = [];
+        _hasSearched   = false;
+        _searchError   = null;
+      });
+      return;
+    }
+
+    setState(() {
+      _isSearching = true;
+      _searchError = null;
+      _hasSearched = true;
+    });
+
+    try {
+      final results = await ApiService.searchBooks(query.trim());
+      setState(() {
+        _searchResults = results.map((e) => Book.fromJson(e)).toList();
+        _isSearching   = false;
+      });
+    } catch (e) {
+      setState(() {
+        _isSearching = false;
+        _searchError = 'Impossible de charger les résultats.';
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -97,274 +106,94 @@ class _ParcourirPageState extends State<ParcourirPage> {
               SizedBox(height: 30),
 
               // Title
-              Text(
-                "Parcourir",
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+              Text("Parcourir", style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
               SizedBox(height: 8),
               Text(
                 "Découvrez de nouveaux livres à ajouter\nà votre bibliothèque",
-                style: TextStyle(
-                  fontSize: 13,
-                  color: Colors.grey[600],
-                  height: 1.4,
-                ),
+                style: TextStyle(fontSize: 13, color: Colors.grey[600], height: 1.4),
               ),
               SizedBox(height: 20),
 
-              // Search bar
+              // Barre de recherche
               Container(
                 height: 50,
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(25),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
-                      blurRadius: 10,
-                      offset: Offset(0, 2),
-                    ),
-                  ],
+                  boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: Offset(0, 2))],
                 ),
                 child: TextField(
+                  controller: _searchController,
+                  onSubmitted: _search,
+                  textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
                     hintText: 'Rechercher un livre, un auteur...',
-                    hintStyle: TextStyle(
-                      color: Colors.grey[400],
-                      fontSize: 14,
-                    ),
-                    prefixIcon: Icon(
-                      Icons.search,
-                      color: Colors.grey[400],
-                    ),
-                    suffixIcon: Icon(
-                      Icons.tune,
-                      color: Colors.grey[400],
-                    ),
+                    hintStyle: TextStyle(color: Colors.grey[400], fontSize: 14),
+                    prefixIcon: Icon(Icons.search, color: Colors.grey[400]),
+                    suffixIcon: _searchController.text.isNotEmpty
+                        ? IconButton(
+                            icon: Icon(Icons.close, color: Colors.grey[400]),
+                            onPressed: () {
+                              _searchController.clear();
+                              _search('');
+                            },
+                          )
+                        : null,
                     border: InputBorder.none,
-                    contentPadding: EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 15,
-                    ),
+                    contentPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 15),
                   ),
+                  onChanged: (value) => setState(() {}), // pour afficher/cacher la croix
                 ),
               ),
               SizedBox(height: 24),
 
-              // Moods filter
-             // Moods filter
-Text(
-  "Humeur",
-  style: TextStyle(
-    fontSize: 18,
-    fontWeight: FontWeight.bold,
-  ),
-),
-SizedBox(height: 12),
-SizedBox(
-  height: 190,
-  child: GridView.builder(
-    scrollDirection: Axis.horizontal,
-    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-      crossAxisCount: 2,
-      mainAxisSpacing: 12,
-      crossAxisSpacing: 12,
-      childAspectRatio: 1.05,
-    ),
-    itemCount: _moods.length,
-    itemBuilder: (context, index) {
-      bool isSelected = _selectedMoodIndex == index;
-      
-      // Couleurs pastels pour chaque humeur
-      final colors = [
-        Color(0xFF6B8DB8), // Bleu
-        Color(0xFFECC77D), // Jaune
-        Color(0xFF8DC9A3), // Vert
-        Color(0xFFDDA8CF), // Violet
-        Color(0xFFE8A38C), // Corail
-        Color(0xFFB8A8E8), // Lavande
-        Color(0xFFA8D8E8), // Bleu clair
-        Color(0xFFD4A574), // Beige
-      ];
-      
-      // Icônes pour chaque humeur
-      final icons = [
-        Icons.apps,
-        Icons.sentiment_satisfied_alt,
-        Icons.sentiment_dissatisfied,
-        Icons.auto_awesome,
-        Icons.self_improvement,
-        Icons.explore,
-        Icons.psychology,
-        Icons.cloud,
-      ];
-      
-      return GestureDetector(
-        onTap: () {
-          setState(() {
-            _selectedMoodIndex = index;
-          });
-        },
-        child: Column(
-          children: [
-            Container(
-              width: 60,
-              height: 60,
-              decoration: BoxDecoration(
-                color: isSelected 
-                    ? colors[index].withOpacity(0.9)
-                    : colors[index].withOpacity(0.3),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Icon(
-                icons[index],
-                color: isSelected ? Colors.white : colors[index],
-                size: 28,
-              ),
-            ),
-            SizedBox(height: 6),
-            Text(
-              _moods[index]['name'],
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: isSelected
-                    ? FontWeight.w600
-                    : FontWeight.w500,
-                color: isSelected
-                    ? Colors.black87
-                    : Colors.grey[600],
-              ),
-            ),
-          ],
-        ),
-      );
-    },
-  ),
-),
-SizedBox(height: 20),
+              // ── RÉSULTATS DE RECHERCHE ──────────────────────────
+              if (_hasSearched) ...[
+                if (_isSearching)
+                  Center(child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 40),
+                    child: CircularProgressIndicator(color: Color(0xFFECC77D)),
+                  ))
+                else if (_searchError != null)
+                  _buildErrorState()
+                else if (_searchResults.isEmpty)
+                  _buildEmptyState()
+                else
+                  _buildSearchResults(),
+              ]
 
-              // Categories
-              Text(
-                "Catégories",
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              SizedBox(height: 12),
-              Container(
-                height: 45,
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: _categories.length,
-                  itemBuilder: (context, index) {
-                    bool isSelected = _selectedCategoryIndex == index;
-                    return GestureDetector(
-                      onTap: () {
-                        setState(() {
-                          _selectedCategoryIndex = index;
-                        });
-                      },
-                      child: Container(
-                        margin: EdgeInsets.only(right: 10),
-                        padding: EdgeInsets.symmetric(horizontal: 16),
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? Color(0xFFECC77D)
-                              : Color(0xFFF5E9D3),
-                          borderRadius: BorderRadius.circular(22),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              _categories[index]['icon'],
-                              size: 18,
-                              color: isSelected
-                                  ? Colors.white
-                                  : Color(0xFF8B7355),
-                            ),
-                            SizedBox(width: 8),
-                            Text(
-                              _categories[index]['name'],
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: isSelected
-                                    ? FontWeight.w600
-                                    : FontWeight.w500,
-                                color: isSelected
-                                    ? Colors.white
-                                    : Color(0xFF8B7355),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              SizedBox(height: 30),
+              // ── PAGE NORMALE (pas de recherche) ─────────────────
+              else ...[
+                // Humeurs
+                Text("Humeur", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                SizedBox(height: 12),
+                _buildMoodsGrid(),
+                SizedBox(height: 20),
 
-              // Popular section
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    "Populaires",
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  Text(
-                    "Voir tout",
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Color(0xFFE8A38C),
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 16),
-              Container(
-                height: 220,
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: _popularBooks.length,
-                  itemBuilder: (context, index) {
-                    return _buildPopularBookCard(_popularBooks[index]);
-                  },
-                ),
-              ),
-              SizedBox(height: 30),
+                // Catégories
+                Text("Catégories", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                SizedBox(height: 12),
+                _buildCategoriesList(),
+                SizedBox(height: 30),
 
-              // Recent section
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    "Ajoutés récemment",
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
+                // Populaires
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text("Populaires", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    Text("Voir tout", style: TextStyle(fontSize: 14, color: Color(0xFFE8A38C), fontWeight: FontWeight.w500)),
+                  ],
+                ),
+                SizedBox(height: 16),
+                Container(
+                  height: 220,
+                  child: ListView.builder(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: _popularBooks.length,
+                    itemBuilder: (context, index) => _buildPopularBookCard(_popularBooks[index]),
                   ),
-                  Text(
-                    "Voir tout",
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Color(0xFFE8A38C),
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 16),
-              ..._recentBooks.map((book) => _buildRecentBookCard(book)).toList(),
+                ),
+              ],
             ],
           ),
         ),
@@ -372,183 +201,268 @@ SizedBox(height: 20),
     );
   }
 
-  Widget _buildPopularBookCard(Map<String, dynamic> book) {
+  // ── Résultats de recherche ───────────────────────────────────
+  Widget _buildSearchResults() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          "${_searchResults.length} résultat${_searchResults.length > 1 ? 's' : ''} pour « ${_searchController.text} »",
+          style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+        ),
+        SizedBox(height: 16),
+        ...(_searchResults.map((book) => _buildSearchResultCard(book)).toList()),
+      ],
+    );
+  }
+
+  Widget _buildSearchResultCard(Book book) {
     return GestureDetector(
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(
-            builder: (_) => BookDetailPage(book: book),
-          ),
+          MaterialPageRoute(builder: (_) => BookDetailPage(book: book.toMap())),
         );
       },
       child: Container(
-      width: 140,
-      margin: EdgeInsets.only(right: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Book cover
-          Container(
-            height: 160,
-            decoration: BoxDecoration(
-              color: book['coverColor'],
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.1),
-                  blurRadius: 8,
-                  offset: Offset(0, 4),
-                ),
-              ],
+        margin: EdgeInsets.only(bottom: 16),
+        padding: EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: Offset(0, 2))],
+        ),
+        child: Row(
+          children: [
+            // Couverture
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: book.coverImageUrl != null
+                  ? Image.network(
+                      book.coverImageUrl!,
+                      width: 60, height: 80,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => _coverFallback(),
+                    )
+                  : _coverFallback(),
             ),
-            child: Stack(
-              children: [
-                Center(
-                  child: Icon(
-                    Icons.book,
-                    size: 40,
-                    color: Colors.white.withOpacity(0.3),
+            SizedBox(width: 16),
+            // Infos
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    book.title,
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                ),
-                // Rating badge
-                Positioned(
-                  top: 8,
-                  right: 8,
-                  child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.6),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.star, size: 12, color: Color(0xFFECC77D)),
-                        SizedBox(width: 4),
-                        Text(
-                          book['rating'].toString(),
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: Colors.white,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
+                  SizedBox(height: 4),
+                  Text(
+                    book.authorName ?? '',
+                    style: TextStyle(fontSize: 13, color: Colors.grey[600]),
                   ),
-                ),
-              ],
+                  if (book.publishedYear != null) ...[
+                    SizedBox(height: 4),
+                    Text(
+                      '${book.publishedYear}${book.pageCount != null ? ' · ${book.pageCount} pages' : ''}',
+                      style: TextStyle(fontSize: 11, color: Colors.grey[400]),
+                    ),
+                  ],
+                ],
+              ),
             ),
-          ),
-          SizedBox(height: 10),
-          Text(
-            book['title'],
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          SizedBox(height: 2),
-          Text(
-            book['author'],
-            style: TextStyle(
-              fontSize: 11,
-              color: Colors.grey[600],
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
+            Icon(Icons.chevron_right, color: Colors.grey[300]),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildRecentBookCard(Map<String, dynamic> book) {
-    return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => BookDetailPage(book: book),
-          ),
-        );
-      },
-      child: Container(
-      margin: EdgeInsets.only(bottom: 16),
-      padding: EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: Offset(0, 2),
-          ),
-        ],
+  Widget _coverFallback() {
+    return Container(
+      width: 60, height: 80,
+      decoration: BoxDecoration(color: Color(0xFFF5E9D3), borderRadius: BorderRadius.circular(8)),
+      child: Icon(Icons.book, color: Color(0xFFECC77D), size: 28),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: 40),
+        child: Column(
+          children: [
+            Icon(Icons.search_off, size: 60, color: Colors.grey[300]),
+            SizedBox(height: 16),
+            Text("Aucun résultat", style: TextStyle(fontSize: 16, color: Colors.grey[500])),
+            SizedBox(height: 8),
+            Text("Essayez avec un autre titre ou auteur", style: TextStyle(fontSize: 13, color: Colors.grey[400])),
+          ],
+        ),
       ),
-      child: Row(
-        children: [
-          // Book cover
-          Container(
-            width: 60,
-            height: 80,
-            decoration: BoxDecoration(
-              color: book['coverColor'],
-              borderRadius: BorderRadius.circular(8),
+    );
+  }
+
+  Widget _buildErrorState() {
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: 40),
+        child: Column(
+          children: [
+            Icon(Icons.wifi_off, size: 60, color: Colors.grey[300]),
+            SizedBox(height: 16),
+            Text(_searchError!, style: TextStyle(fontSize: 14, color: Colors.grey[500])),
+            SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: () => _search(_searchController.text),
+              style: ElevatedButton.styleFrom(backgroundColor: Color(0xFFECC77D), elevation: 0),
+              child: Text("Réessayer", style: TextStyle(color: Colors.white)),
             ),
-            child: Center(
-              child: Icon(
-                Icons.book,
-                size: 24,
-                color: Colors.white.withOpacity(0.3),
-              ),
-            ),
-          ),
-          SizedBox(width: 16),
-          // Book info
-          Expanded(
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ── Humeurs grid ────────────────────────────────────────────
+  Widget _buildMoodsGrid() {
+    final colors = [
+      Color(0xFF6B8DB8), Color(0xFFECC77D), Color(0xFF8DC9A3), Color(0xFFDDA8CF),
+      Color(0xFFE8A38C), Color(0xFFB8A8E8), Color(0xFFA8D8E8), Color(0xFFD4A574),
+    ];
+    final icons = [
+      Icons.apps, Icons.sentiment_satisfied_alt, Icons.sentiment_dissatisfied,
+      Icons.auto_awesome, Icons.self_improvement, Icons.explore,
+      Icons.psychology, Icons.cloud,
+    ];
+
+    return SizedBox(
+      height: 190,
+      child: GridView.builder(
+        scrollDirection: Axis.horizontal,
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2, mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 1.05,
+        ),
+        itemCount: _moods.length,
+        itemBuilder: (context, index) {
+          bool isSelected = _selectedMoodIndex == index;
+          return GestureDetector(
+            onTap: () => setState(() => _selectedMoodIndex = index),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  book['title'],
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
+                Container(
+                  width: 60, height: 60,
+                  decoration: BoxDecoration(
+                    color: isSelected ? colors[index].withOpacity(0.9) : colors[index].withOpacity(0.3),
+                    borderRadius: BorderRadius.circular(16),
                   ),
+                  child: Icon(icons[index], color: isSelected ? Colors.white : colors[index], size: 28),
                 ),
-                SizedBox(height: 4),
+                SizedBox(height: 6),
                 Text(
-                  book['author'],
+                  _moods[index]['name'],
                   style: TextStyle(
-                    fontSize: 13,
-                    color: Colors.grey[600],
+                    fontSize: 11,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                    color: isSelected ? Colors.black87 : Colors.grey[600],
                   ),
                 ),
               ],
             ),
-          ),
-          // Add button
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: Color(0xFFF5E9D3),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.add,
-              color: Color(0xFFECC77D),
-              size: 22,
-            ),
-          ),
-        ],
+          );
+        },
       ),
+    );
+  }
+
+  // ── Catégories list ─────────────────────────────────────────
+  Widget _buildCategoriesList() {
+    return Container(
+      height: 45,
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        itemCount: _categories.length,
+        itemBuilder: (context, index) {
+          bool isSelected = _selectedCategoryIndex == index;
+          return GestureDetector(
+            onTap: () => setState(() => _selectedCategoryIndex = index),
+            child: Container(
+              margin: EdgeInsets.only(right: 10),
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(
+                color: isSelected ? Color(0xFFECC77D) : Color(0xFFF5E9D3),
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Row(
+                children: [
+                  Icon(_categories[index]['icon'], size: 18, color: isSelected ? Colors.white : Color(0xFF8B7355)),
+                  SizedBox(width: 8),
+                  Text(
+                    _categories[index]['name'],
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                      color: isSelected ? Colors.white : Color(0xFF8B7355),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  // ── Carte livre populaire ────────────────────────────────────
+  Widget _buildPopularBookCard(Map<String, dynamic> book) {
+    return GestureDetector(
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => BookDetailPage(book: book)),
+      ),
+      child: Container(
+        width: 140,
+        margin: EdgeInsets.only(right: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              height: 160,
+              decoration: BoxDecoration(
+                color: book['coverColor'],
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 8, offset: Offset(0, 4))],
+              ),
+              child: Stack(
+                children: [
+                  Center(child: Icon(Icons.book, size: 40, color: Colors.white.withOpacity(0.3))),
+                  Positioned(
+                    top: 8, right: 8,
+                    child: Container(
+                      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(color: Colors.black.withOpacity(0.6), borderRadius: BorderRadius.circular(12)),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.star, size: 12, color: Color(0xFFECC77D)),
+                          SizedBox(width: 4),
+                          Text(book['rating'].toString(), style: TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.w600)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(height: 10),
+            Text(book['title'], style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
+            SizedBox(height: 2),
+            Text(book['author'], style: TextStyle(fontSize: 11, color: Colors.grey[600]), maxLines: 1, overflow: TextOverflow.ellipsis),
+          ],
+        ),
       ),
     );
   }

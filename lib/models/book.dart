@@ -44,6 +44,7 @@ class Book {
     'author':          authorName ?? '',
     'coverColor':      null,
     'cover_image_url': coverImageUrl,
+    'description':     description,
     'rating':          averageRating,
     'year':            publishedYear?.toString() ?? '',
   };

@@ -190,15 +190,8 @@ class _BookDetailPageState extends State<BookDetailPage> {
               ),
               SizedBox(height: 20),
 
-              // Tags
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _buildTag('Aventure', Color(0xFF9DC4C3)),
-                  SizedBox(width: 8),
-                  _buildTag('Développement', Color(0xFFE8A38C)),
-                ],
-              ),
+              // Tags (catégories Google Books)
+              _buildTags(widget.book['categories']),
               SizedBox(height: 24),
 
               // Description
@@ -295,6 +288,31 @@ class _BookDetailPageState extends State<BookDetailPage> {
       width: 200, height: 280,
       color: color,
       child: Icon(Icons.book, size: 60, color: Colors.white.withOpacity(0.4)),
+    );
+  }
+
+  Widget _buildTags(dynamic rawCategories) {
+    final List<String> categories = (rawCategories as List<dynamic>?)
+            ?.map((e) => e.toString())
+            .take(3) // max 3 tags affichés
+            .toList() ??
+        [];
+
+    if (categories.isEmpty) return SizedBox.shrink();
+
+    final List<Color> tagColors = [
+      Color(0xFF9DC4C3),
+      Color(0xFFE8A38C),
+      Color(0xFFECC77D),
+    ];
+
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 8,
+      runSpacing: 8,
+      children: categories.asMap().entries.map((entry) {
+        return _buildTag(entry.value, tagColors[entry.key % tagColors.length]);
+      }).toList(),
     );
   }
 

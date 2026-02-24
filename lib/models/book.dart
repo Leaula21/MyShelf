@@ -1,13 +1,14 @@
 class Book {
-  final String googleBooksId;
-  final String title;
-  final String? authorName;
-  final String? description;
-  final String? coverImageUrl;
-  final int?    pageCount;
-  final int?    publishedYear;
-  final double? averageRating;
-  final int?    commentCount;
+  final String       googleBooksId;
+  final String       title;
+  final String?      authorName;
+  final String?      description;
+  final String?      coverImageUrl;
+  final int?         pageCount;
+  final int?         publishedYear;
+  final double?      averageRating;
+  final int?         commentCount;
+  final List<String> categories;
 
   Book({
     required this.googleBooksId,
@@ -19,6 +20,7 @@ class Book {
     this.publishedYear,
     this.averageRating,
     this.commentCount,
+    this.categories = const [],
   });
 
   factory Book.fromJson(Map<String, dynamic> json) {
@@ -34,6 +36,9 @@ class Book {
           ? (json['average_rating'] as num).toDouble()
           : null,
       commentCount: json['comment_count'],
+      categories:   (json['categories'] as List<dynamic>?)
+                        ?.map((e) => e.toString())
+                        .toList() ?? [],
     );
   }
 
@@ -47,5 +52,6 @@ class Book {
     'description':     description,
     'rating':          averageRating,
     'year':            publishedYear?.toString() ?? '',
+    'categories':      categories,
   };
 }

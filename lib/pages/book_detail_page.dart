@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import '../main.dart';
+import '../services/api_service.dart';
 import '../services/shelf_service.dart';
 import '../services/comment_service.dart';
 import '../services/auth_service.dart';
+import '../services/mood_service.dart';
 import 'author_page.dart';
 
 class BookDetailPage extends StatefulWidget {
@@ -14,8 +16,14 @@ class BookDetailPage extends StatefulWidget {
 }
 
 class _BookDetailPageState extends State<BookDetailPage> {
-  int?  _bookDbId;
-  int?  _currentUserId;
+  int?   _bookDbId;
+  int?   _currentUserId;
+  int    _shelfCount         = 0;
+  double _averageRating      = 0.0;
+  String? _dominantMood;
+  String? _userVote;
+  int     _totalMoodVotes    = 0;
+  bool    _isVoting          = false;
   List<Map<String, dynamic>> _comments       = [];
   bool                       _isLoadingComments = true;
 
@@ -43,6 +51,20 @@ class _BookDetailPageState extends State<BookDetailPage> {
       final bookId = await ShelfService.saveBook(widget.book);
       if (!mounted) return;
       setState(() => _bookDbId = bookId);
+
+      final googleBooksId = widget.book['google_books_id'] as String;
+      final count = await ApiService.getBookShelfCount(googleBooksId);
+      if (mounted) setState(() => _shelfCount = count);
+
+      final moodData = await MoodService.getMood(googleBooksId);
+      if (mounted) {
+        setState(() {
+          _dominantMood   = moodData['dominant_mood'] as String?;
+          _userVote       = moodData['user_vote']     as String?;
+          _totalMoodVotes = (moodData['total'] as num?)?.toInt() ?? 0;
+        });
+      }
+
       await _loadComments(bookId);
     } catch (_) {
       if (mounted) setState(() => _isLoadingComments = false);
@@ -53,13 +75,23 @@ class _BookDetailPageState extends State<BookDetailPage> {
     setState(() => _isLoadingComments = true);
     try {
       final comments = await CommentService.getComments(bookId);
-      if (mounted) setState(() { _comments = comments; _isLoadingComments = false; });
+      if (mounted) {
+        final rated = comments.where((c) => c['rating'] != null).toList();
+        final avg   = rated.isEmpty
+            ? 0.0
+            : rated.map((c) => (c['rating'] as num).toDouble()).reduce((a, b) => a + b) / rated.length;
+        setState(() {
+          _comments      = comments;
+          _averageRating = double.parse(avg.toStringAsFixed(1));
+          _isLoadingComments = false;
+        });
+      }
     } catch (_) {
       if (mounted) setState(() => _isLoadingComments = false);
     }
   }
 
-  Future<void> _deleteComment(int commentId) async {
+  Future<void> _deleteComment(String commentId) async {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
@@ -80,13 +112,34 @@ class _BookDetailPageState extends State<BookDetailPage> {
     if (confirm != true) return;
     try {
       await CommentService.deleteComment(commentId);
-      if (mounted) setState(() => _comments.removeWhere((c) => c['id'] == commentId));
+      if (mounted) setState(() => _comments.removeWhere((c) => c['id'].toString() == commentId));
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Erreur lors de la suppression')),
         );
       }
+    }
+  }
+
+  Future<void> _voteMood(String mood) async {
+    if (_isVoting) return;
+    final googleBooksId = widget.book['google_books_id'] as String? ?? '';
+    if (googleBooksId.isEmpty) return;
+    setState(() => _isVoting = true);
+    try {
+      final data = await MoodService.vote(googleBooksId, mood);
+      if (mounted) setState(() {
+        _dominantMood   = data['dominant_mood'] as String?;
+        _userVote       = data['user_vote']     as String?;
+        _totalMoodVotes = (data['total'] as num?)?.toInt() ?? 0;
+      });
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Impossible de voter pour le moment')),
+      );
+    } finally {
+      if (mounted) setState(() => _isVoting = false);
     }
   }
 
@@ -188,11 +241,68 @@ class _BookDetailPageState extends State<BookDetailPage> {
                   textAlign: TextAlign.center,
                 ),
               ),
-              SizedBox(height: 20),
+              SizedBox(height: 12),
 
-              // Tags (catégories Google Books)
-              _buildTags(widget.book['categories']),
-              SizedBox(height: 24),
+              // Tags : catégorie + humeur dominante
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  if ((widget.book['categories'] as List?)?.isNotEmpty == true)
+                    _buildTag(
+                      (widget.book['categories'] as List).first.toString(),
+                      Color(0xFF9DC4C3),
+                    ),
+                  if (_dominantMood != null)
+                    Builder(builder: (_) {
+                      final idx  = MoodService.moodNames.indexOf(_dominantMood!);
+                      final col  = idx >= 0 ? _moodColors[idx] : Color(0xFFECC77D);
+                      final icon = idx >= 0 ? _moodIcons[idx] : Icons.mood;
+                      return Container(
+                        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                        decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(20)),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(icon, size: 13, color: Colors.white),
+                            SizedBox(width: 5),
+                            Text(
+                              _dominantMood!,
+                              style: TextStyle(fontSize: 12, color: Colors.white, fontWeight: FontWeight.w500),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+                ],
+              ),
+              SizedBox(height: 12),
+
+              // Note moyenne
+              if (!_isLoadingComments)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    ...List.generate(5, (i) {
+                      if (i < _averageRating.floor()) {
+                        return Icon(Icons.star, color: Color(0xFFECC77D), size: 18);
+                      } else if (i < _averageRating && _averageRating - i >= 0.5) {
+                        return Icon(Icons.star_half, color: Color(0xFFECC77D), size: 18);
+                      } else {
+                        return Icon(Icons.star_border, color: Color(0xFFECC77D), size: 18);
+                      }
+                    }),
+                    SizedBox(width: 6),
+                    Text(
+                      _averageRating > 0
+                          ? '$_averageRating (${_comments.length} note${_comments.length > 1 ? 's' : ''})'
+                          : 'Pas encore noté',
+                      style: TextStyle(fontSize: 13, color: Colors.grey[600]),
+                    ),
+                  ],
+                ),
+              SizedBox(height: 16),
 
               // Description
               Container(
@@ -206,31 +316,19 @@ class _BookDetailPageState extends State<BookDetailPage> {
               ),
               SizedBox(height: 20),
 
-              // Bouton continuer
-              SizedBox(
-                width: double.infinity, height: 50,
-                child: ElevatedButton(
-                  onPressed: () {},
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Color(0xFFECC77D),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
-                    elevation: 0,
-                  ),
-                  child: Text("Continuer à lire",
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white)),
-                ),
-              ),
-              SizedBox(height: 20),
-
               // Stats row
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
                   _buildStat(_comments.length.toString(), 'Commentaires'),
-                  _buildStat('—', 'Favoris'),
+                  _buildStat('$_shelfCount', 'En étagères'),
                   _buildAddButton(context),
                 ],
               ),
+              SizedBox(height: 24),
+
+              // Section vote humeur
+              _buildMoodSection(),
               SizedBox(height: 24),
 
               // En-tête section commentaires
@@ -324,6 +422,169 @@ class _BookDetailPageState extends State<BookDetailPage> {
     );
   }
 
+  static const List<Color> _moodColors = [
+    Color(0xFFECC77D), // Joyeux      — doré
+    Color(0xFF7BA3C9), // Mélancolique — bleu
+    Color(0xFF9B8AC4), // Inspiré      — violet
+    Color(0xFF8DC9A3), // Détendu      — vert
+    Color(0xFFD4A374), // Aventurier   — ocre
+    Color(0xFF6B8DB8), // Concentré    — bleu foncé
+    Color(0xFFDDA8CF), // Nostalgique  — rose
+    Color(0xFFE8849C), // Romantique   — rouge rosé
+  ];
+
+  static const List<IconData> _moodIcons = [
+    Icons.wb_sunny,          // Joyeux
+    Icons.water_drop,        // Mélancolique
+    Icons.lightbulb_outline, // Inspiré
+    Icons.spa,               // Détendu
+    Icons.explore,           // Aventurier
+    Icons.psychology,        // Concentré
+    Icons.hourglass_empty,   // Nostalgique
+    Icons.favorite,          // Romantique
+  ];
+
+  Widget _buildMoodSection() {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(16),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // En-tête
+          Text(
+            'Quelle humeur ce livre vous donne ?',
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.black87),
+          ),
+
+          // Humeur dominante
+          SizedBox(height: 12),
+          Builder(builder: (_) {
+            if (_dominantMood == null) {
+              return Container(
+                width: double.infinity,
+                padding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(
+                  color: Colors.grey[50],
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.grey.withOpacity(0.15)),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.how_to_vote_outlined, size: 20, color: Colors.grey[300]),
+                    SizedBox(width: 10),
+                    Text(
+                      'Soyez le premier à voter !',
+                      style: TextStyle(fontSize: 13, color: Colors.grey[400]),
+                    ),
+                  ],
+                ),
+              );
+            }
+            final idx  = MoodService.moodNames.indexOf(_dominantMood!);
+            final col  = idx >= 0 ? _moodColors[idx] : Color(0xFFECC77D);
+            final icon = idx >= 0 ? _moodIcons[idx] : Icons.mood;
+            return Container(
+              width: double.infinity,
+              padding: EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: col.withOpacity(0.10),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: col.withOpacity(0.25)),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 48, height: 48,
+                    decoration: BoxDecoration(
+                      color: col,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(icon, size: 26, color: Colors.white),
+                  ),
+                  SizedBox(width: 14),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Humeur dominante',
+                        style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        _dominantMood!,
+                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: col),
+                      ),
+                      Text(
+                        '$_totalMoodVotes vote${_totalMoodVotes > 1 ? 's' : ''} de la communauté',
+                        style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          }),
+          SizedBox(height: 16),
+
+          // Grille des humeurs
+          GridView.builder(
+            shrinkWrap: true,
+            physics: NeverScrollableScrollPhysics(),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 4,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: 0.85,
+            ),
+            itemCount: MoodService.moodNames.length,
+            itemBuilder: (_, i) {
+              final moodName = MoodService.moodNames[i];
+              final color    = _moodColors[i];
+              final isVoted  = _userVote == moodName;
+              return GestureDetector(
+                onTap: _isVoting ? null : () => _voteMood(moodName),
+                child: AnimatedContainer(
+                  duration: Duration(milliseconds: 200),
+                  decoration: BoxDecoration(
+                    color: isVoted ? color : color.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(14),
+                    boxShadow: isVoted
+                        ? [BoxShadow(color: color.withOpacity(0.35), blurRadius: 8, offset: Offset(0, 3))]
+                        : [],
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        _moodIcons[i],
+                        size: 26,
+                        color: isVoted ? Colors.white : color.withOpacity(0.85),
+                      ),
+                      SizedBox(height: 6),
+                      Text(
+                        moodName,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: isVoted ? FontWeight.w700 : FontWeight.w500,
+                          color: isVoted ? Colors.white : color.withOpacity(0.85),
+                        ),
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildStat(String value, String label) {
     return Column(
       children: [
@@ -393,7 +654,7 @@ class _BookDetailPageState extends State<BookDetailPage> {
                 ),
                 SizedBox(width: 6),
                 GestureDetector(
-                  onTap: () => _deleteComment(comment['id'] as int),
+                  onTap: () => _deleteComment(comment['id'].toString()),
                   child: Icon(Icons.delete_outline, size: 16, color: Color(0xFFE8A38C)),
                 ),
               ],
@@ -626,9 +887,9 @@ class _CommentModalState extends State<CommentModal> {
   }
 
   Future<void> _submit() async {
-    if (_selectedRating == 0 || _controller.text.trim().isEmpty) {
+    if (_selectedRating == 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Veuillez mettre une note et un commentaire')),
+        SnackBar(content: Text('Veuillez sélectionner une note')),
       );
       return;
     }
@@ -636,7 +897,7 @@ class _CommentModalState extends State<CommentModal> {
     try {
       if (widget.existingComment != null) {
         await CommentService.updateComment(
-          commentId: widget.existingComment!['id'] as int,
+          commentId: widget.existingComment!['id'].toString(),
           rating:    _selectedRating,
           content:   _controller.text.trim(),
         );
@@ -677,7 +938,7 @@ class _CommentModalState extends State<CommentModal> {
             ),
             SizedBox(height: 20),
             Text(
-              isEdit ? 'Modifier le commentaire' : 'Donner une note à ce livre',
+              isEdit ? 'Modifier la note' : 'Noter ce livre',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87),
             ),
             SizedBox(height: 20),
@@ -700,7 +961,7 @@ class _CommentModalState extends State<CommentModal> {
               controller: _controller,
               maxLines: 4,
               decoration: InputDecoration(
-                hintText: 'Rédigez votre commentaire',
+                hintText: 'Rédigez votre commentaire (optionnel)',
                 hintStyle: TextStyle(color: Colors.grey[400]),
                 filled: true,
                 fillColor: Colors.white,

@@ -47,6 +47,10 @@ class _HomePageState extends State<HomePage> {
     setState(() => _selectedIndex = 2);
   }
 
+  void _goToParcourir() {
+    setState(() => _selectedIndex = 1);
+  }
+
   final List<IconData> icons = [
     Icons.home,
     Icons.search,
@@ -65,7 +69,7 @@ class _HomePageState extends State<HomePage> {
 
   Widget _buildPage() {
     switch (_selectedIndex) {
-      case 0: return AccueilPage(onGoToBibliotheque: _goToBibliotheque);
+      case 0: return AccueilPage(onGoToBibliotheque: _goToBibliotheque, onGoToParcourir: _goToParcourir);
       case 1: return ParcourirPage();
       case 2: return BibliothequePage();
       case 3: return CommunautePage();

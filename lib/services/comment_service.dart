@@ -39,7 +39,7 @@ class CommentService {
   }
 
   static Future<void> updateComment({
-    required int    commentId,
+    required String commentId,
     required int    rating,
     required String content,
   }) async {
@@ -54,7 +54,7 @@ class CommentService {
     }
   }
 
-  static Future<void> deleteComment(int commentId) async {
+  static Future<void> deleteComment(String commentId) async {
     final headers = await _authHeaders();
     await http.delete(
       Uri.parse('${ApiService.baseUrl}/comments/$commentId'),

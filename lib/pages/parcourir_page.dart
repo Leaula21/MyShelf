@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/book.dart';
 import '../services/api_service.dart';
+import '../services/mood_service.dart';
 import 'book_detail_page.dart';
 
 class ParcourirPage extends StatefulWidget {
@@ -20,24 +21,24 @@ class _ParcourirPageState extends State<ParcourirPage> {
   bool       _hasSearched    = false;
   String?    _searchError;
 
-  final List<Map<String, dynamic>> _moods = [
-    {'name': 'Tous',        'emoji': '📚'},
-    {'name': 'Joyeux',      'emoji': '😊'},
-    {'name': 'Mélancolique','emoji': '😢'},
-    {'name': 'Inspiré',     'emoji': '✨'},
-    {'name': 'Détendu',     'emoji': '😌'},
-    {'name': 'Aventurier',  'emoji': '🌍'},
-    {'name': 'Concentré',   'emoji': '🧠'},
-    {'name': 'Nostalgique', 'emoji': '💭'},
+  final List<String> _moods = [
+    'Tous',
+    ...MoodService.moodNames,
   ];
 
   final List<Map<String, dynamic>> _categories = [
-    {'name': 'Tous',          'icon': Icons.apps},
-    {'name': 'Roman',         'icon': Icons.auto_stories},
-    {'name': 'Thriller',      'icon': Icons.psychology},
-    {'name': 'Science-fiction','icon': Icons.rocket_launch},
-    {'name': 'Fantasy',       'icon': Icons.castle},
-    {'name': 'Biographie',    'icon': Icons.person},
+    {'name': 'Tous',             'icon': Icons.apps},
+    {'name': 'Fiction',          'icon': Icons.auto_stories,   'subject': 'Fiction'},
+    {'name': 'Romance',          'icon': Icons.favorite,       'subject': 'Romance'},
+    {'name': 'Thriller',         'icon': Icons.psychology,     'subject': 'Thriller'},
+    {'name': 'Mystery',          'icon': Icons.search,         'subject': 'Mystery'},
+    {'name': 'Science Fiction',  'icon': Icons.rocket_launch,  'subject': 'Science Fiction'},
+    {'name': 'Fantasy',          'icon': Icons.castle,         'subject': 'Fantasy'},
+    {'name': 'Horror',           'icon': Icons.nights_stay,    'subject': 'Horror'},
+    {'name': 'Biography',        'icon': Icons.person,         'subject': 'Biography'},
+    {'name': 'History',          'icon': Icons.history_edu,    'subject': 'History'},
+    {'name': 'Comics',           'icon': Icons.draw,           'subject': 'Comics'},
+    {'name': 'Juvenile Fiction', 'icon': Icons.child_care,     'subject': 'Juvenile Fiction'},
   ];
 
   // Livres populaires statiques (en attendant un vrai endpoint)
@@ -53,33 +54,64 @@ class _ParcourirPageState extends State<ParcourirPage> {
     super.dispose();
   }
 
-  Future<void> _search(String query) async {
-    if (query.trim().isEmpty) {
+  // Construit la query API en combinant texte + filtre catégorie
+  String _buildApiQuery(String userText) {
+    final subject = _selectedCategoryIndex > 0
+        ? _categories[_selectedCategoryIndex]['subject'] as String?
+        : null;
+    if (subject != null && userText.trim().isNotEmpty) return '${userText.trim()} subject:$subject';
+    if (subject != null) return 'subject:$subject';
+    return userText.trim();
+  }
+
+  Future<void> _onMoodTap(int index) async {
+    setState(() => _selectedMoodIndex = index);
+    if (index == 0) {
+      // "Tous" — on remet la page normale
+      setState(() { _searchResults = []; _hasSearched = false; _searchError = null; });
+      return;
+    }
+    final moodName = _moods[index];
+    setState(() { _isSearching = true; _searchError = null; _hasSearched = true; });
+    try {
+      final books = await MoodService.getBooksByMood(moodName);
       setState(() {
-        _searchResults = [];
-        _hasSearched   = false;
-        _searchError   = null;
+        _searchResults = books.map((e) => Book.fromJson(e)).toList();
+        _isSearching   = false;
       });
+    } catch (_) {
+      setState(() { _isSearching = false; _searchError = 'Impossible de charger les résultats.'; });
+    }
+  }
+
+  void _onCategoryTap(int index) {
+    setState(() => _selectedCategoryIndex = index);
+    final searchText = _searchController.text.trim();
+    if (index == 0 && searchText.isEmpty) {
+      setState(() { _searchResults = []; _hasSearched = false; _searchError = null; });
+      return;
+    }
+    _search(searchText);
+  }
+
+  Future<void> _search(String query) async {
+    final apiQuery = _buildApiQuery(query);
+
+    if (apiQuery.isEmpty) {
+      setState(() { _searchResults = []; _hasSearched = false; _searchError = null; });
       return;
     }
 
-    setState(() {
-      _isSearching = true;
-      _searchError = null;
-      _hasSearched = true;
-    });
+    setState(() { _isSearching = true; _searchError = null; _hasSearched = true; });
 
     try {
-      final results = await ApiService.searchBooks(query.trim());
+      final results = await ApiService.searchBooks(apiQuery);
       setState(() {
         _searchResults = results.map((e) => Book.fromJson(e)).toList();
         _isSearching   = false;
       });
     } catch (e) {
-      setState(() {
-        _isSearching = false;
-        _searchError = 'Impossible de charger les résultats.';
-      });
+      setState(() { _isSearching = false; _searchError = 'Impossible de charger les résultats.'; });
     }
   }
 
@@ -135,7 +167,7 @@ class _ParcourirPageState extends State<ParcourirPage> {
                             icon: Icon(Icons.close, color: Colors.grey[400]),
                             onPressed: () {
                               _searchController.clear();
-                              _search('');
+                              _search(''); // relance avec catégorie seule si une est sélectionnée
                             },
                           )
                         : null,
@@ -201,13 +233,28 @@ class _ParcourirPageState extends State<ParcourirPage> {
     );
   }
 
+  String _buildResultsLabel() {
+    final count   = _searchResults.length;
+    final s       = count > 1 ? 's' : '';
+    final catName = _selectedCategoryIndex > 0
+        ? _categories[_selectedCategoryIndex]['name'] as String : null;
+    final moodName = _selectedMoodIndex > 0
+        ? _moods[_selectedMoodIndex] : null;
+    final text    = _searchController.text.trim();
+
+    if (moodName != null) return '$count livre$s avec humeur « $moodName »';
+    if (catName != null && text.isNotEmpty) return '$count résultat$s pour « $text » dans $catName';
+    if (catName != null) return '$count résultat$s dans $catName';
+    return '$count résultat$s pour « $text »';
+  }
+
   // ── Résultats de recherche ───────────────────────────────────
   Widget _buildSearchResults() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          "${_searchResults.length} résultat${_searchResults.length > 1 ? 's' : ''} pour « ${_searchController.text} »",
+          _buildResultsLabel(),
           style: TextStyle(fontSize: 14, color: Colors.grey[600]),
         ),
         SizedBox(height: 16),
@@ -329,13 +376,14 @@ class _ParcourirPageState extends State<ParcourirPage> {
   // ── Humeurs grid ────────────────────────────────────────────
   Widget _buildMoodsGrid() {
     final colors = [
-      Color(0xFF6B8DB8), Color(0xFFECC77D), Color(0xFF8DC9A3), Color(0xFFDDA8CF),
-      Color(0xFFE8A38C), Color(0xFFB8A8E8), Color(0xFFA8D8E8), Color(0xFFD4A574),
+      Color(0xFF6B8DB8), Color(0xFFECC77D), Color(0xFF7BA3C9), Color(0xFF9B8AC4),
+      Color(0xFF8DC9A3), Color(0xFFD4A374), Color(0xFF6B8DB8), Color(0xFFDDA8CF),
+      Color(0xFFE8849C),
     ];
     final icons = [
-      Icons.apps, Icons.sentiment_satisfied_alt, Icons.sentiment_dissatisfied,
-      Icons.auto_awesome, Icons.self_improvement, Icons.explore,
-      Icons.psychology, Icons.cloud,
+      Icons.apps, Icons.wb_sunny, Icons.water_drop,
+      Icons.lightbulb_outline, Icons.spa, Icons.explore,
+      Icons.psychology, Icons.hourglass_empty, Icons.favorite,
     ];
 
     return SizedBox(
@@ -349,7 +397,7 @@ class _ParcourirPageState extends State<ParcourirPage> {
         itemBuilder: (context, index) {
           bool isSelected = _selectedMoodIndex == index;
           return GestureDetector(
-            onTap: () => setState(() => _selectedMoodIndex = index),
+            onTap: () => _onMoodTap(index),
             child: Column(
               children: [
                 Container(
@@ -362,7 +410,7 @@ class _ParcourirPageState extends State<ParcourirPage> {
                 ),
                 SizedBox(height: 6),
                 Text(
-                  _moods[index]['name'],
+                  _moods[index],
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
@@ -387,7 +435,7 @@ class _ParcourirPageState extends State<ParcourirPage> {
         itemBuilder: (context, index) {
           bool isSelected = _selectedCategoryIndex == index;
           return GestureDetector(
-            onTap: () => setState(() => _selectedCategoryIndex = index),
+            onTap: () => _onCategoryTap(index),
             child: Container(
               margin: EdgeInsets.only(right: 10),
               padding: EdgeInsets.symmetric(horizontal: 16),

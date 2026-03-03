@@ -1,10 +1,44 @@
 import 'package:flutter/material.dart';
 import 'book_detail_page.dart';
+import '../services/api_service.dart';
+import '../services/auth_service.dart';
 
-class AccueilPage extends StatelessWidget {
+class AccueilPage extends StatefulWidget {
   final VoidCallback onGoToBibliotheque;
+  final VoidCallback onGoToParcourir;
 
-  AccueilPage({required this.onGoToBibliotheque});
+  AccueilPage({required this.onGoToBibliotheque, required this.onGoToParcourir});
+
+  @override
+  State<AccueilPage> createState() => _AccueilPageState();
+}
+
+class _AccueilPageState extends State<AccueilPage> {
+  int  _booksRead    = 0;
+  bool _statsLoaded  = false;
+
+  // Objectif mensuel fixe
+  static const int _monthlyGoal = 4;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadStats();
+  }
+
+  Future<void> _loadStats() async {
+    try {
+      final token = await AuthService.getToken();
+      if (token == null) return;
+      final stats = await ApiService.getStats(token, 'month');
+      if (mounted) {
+        setState(() {
+          _booksRead   = (stats['books_read'] as num?)?.toInt() ?? 0;
+          _statsLoaded = true;
+        });
+      }
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -42,18 +76,21 @@ class AccueilPage extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: _buildActionCard(
-                      context,
-                      title: "Découvrir",
-                      subtitle: "Les livres à découvrir",
-                      color: Color(0xFFD4A373),
-                      icon: Icons.arrow_forward,
+                    child: GestureDetector(
+                      onTap: widget.onGoToParcourir,
+                      child: _buildActionCard(
+                        context,
+                        title: "Découvrir",
+                        subtitle: "Les livres à découvrir",
+                        color: Color(0xFFD4A373),
+                        icon: Icons.arrow_forward,
+                      ),
                     ),
                   ),
                   SizedBox(width: 16),
                   Expanded(
                     child: GestureDetector(
-                      onTap: onGoToBibliotheque,
+                      onTap: widget.onGoToBibliotheque,
                       child: _buildActionCard(
                         context,
                         title: "Ma bibliothèque",
@@ -227,7 +264,9 @@ class AccueilPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                "Vous avez lu 2 livres ce mois-ci.",
+                _statsLoaded
+                    ? "Vous avez lu $_booksRead livre${_booksRead > 1 ? 's' : ''} ce mois-ci."
+                    : "Chargement...",
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
@@ -245,38 +284,42 @@ class AccueilPage extends StatelessWidget {
               SizedBox(height: 12),
 
               // Progress bar with percentage
-              Row(
-                children: [
-                  Text(
-                    "50%",
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                  SizedBox(width: 12),
-                  Expanded(
-                    child: Container(
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.3),
-                        borderRadius: BorderRadius.circular(10),
+              Builder(builder: (_) {
+                final double progress = (_booksRead / _monthlyGoal).clamp(0.0, 1.0);
+                final int percent    = (progress * 100).round();
+                return Row(
+                  children: [
+                    Text(
+                      "$percent%",
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
                       ),
-                      child: FractionallySizedBox(
-                        alignment: Alignment.centerLeft,
-                        widthFactor: 0.5,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(10),
+                    ),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Container(
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.3),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: FractionallySizedBox(
+                          alignment: Alignment.centerLeft,
+                          widthFactor: progress,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                );
+              }),
             ],
           ),
         ],

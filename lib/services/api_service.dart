@@ -27,6 +27,43 @@ class ApiService {
     throw Exception('Erreur recherche (${response.statusCode})');
   }
 
+  /// Fil d'activités (mine: false = personnes suivies, true = mes propres activités)
+  static Future<List<Map<String, dynamic>>> getActivities(String token, {bool mine = false}) async {
+    final path = mine ? '/activities/mine' : '/activities';
+    final response = await http.get(
+      Uri.parse('$baseUrl$path'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+    if (response.statusCode == 200) {
+      return (jsonDecode(response.body) as List).cast<Map<String, dynamic>>();
+    }
+    return [];
+  }
+
+  /// Stats de lecture de l'utilisateur connecté (period: 'week' | 'month' | 'year')
+  static Future<Map<String, dynamic>> getStats(String token, String period) async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/stats?period=$period'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+    if (response.statusCode == 200) {
+      return jsonDecode(response.body);
+    }
+    return {'books_read': 0, 'pages_read': 0, 'time_spent_minutes': 0, 'current_streak': 0};
+  }
+
+  /// Nombre de fois que ce livre a été ajouté à une étagère (toutes confondues)
+  static Future<int> getBookShelfCount(String googleBooksId) async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/books/$googleBooksId/shelf-count'),
+    );
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      return (data['count'] as num).toInt();
+    }
+    return 0;
+  }
+
   /// Détail d'un livre (Google Books + note moyenne depuis la BDD)
   static Future<Map<String, dynamic>> getBookDetail(String googleBooksId) async {
     final response = await http.get(

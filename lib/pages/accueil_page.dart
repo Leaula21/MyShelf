@@ -17,6 +17,9 @@ class _AccueilPageState extends State<AccueilPage> {
   int  _booksRead    = 0;
   bool _statsLoaded  = false;
 
+  List<Map<String, dynamic>> _recommendedBooks = [];
+  bool                       _loadingReco      = true;
+
   // Objectif mensuel fixe
   static const int _monthlyGoal = 4;
 
@@ -24,6 +27,7 @@ class _AccueilPageState extends State<AccueilPage> {
   void initState() {
     super.initState();
     _loadStats();
+    _loadRecommendations();
   }
 
   Future<void> _loadStats() async {
@@ -38,6 +42,17 @@ class _AccueilPageState extends State<AccueilPage> {
         });
       }
     } catch (_) {}
+  }
+
+  Future<void> _loadRecommendations() async {
+    try {
+      final token = await AuthService.getToken();
+      if (token == null) { if (mounted) setState(() => _loadingReco = false); return; }
+      final books = await ApiService.getRecommendations(token);
+      if (mounted) setState(() { _recommendedBooks = books; _loadingReco = false; });
+    } catch (_) {
+      if (mounted) setState(() => _loadingReco = false);
+    }
   }
 
   @override
@@ -110,26 +125,30 @@ class _AccueilPageState extends State<AccueilPage> {
               SizedBox(height: 30),
 
               // Recommendations section
-              Text(
-                "Recommandé pour vous",
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+              _buildSectionTitle('Recommandés pour vous',
+                  subtitle: 'Basé sur les lectures de la communauté'),
               SizedBox(height: 16),
 
-              // Book cards
-              Container(
-                height: 280,
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: 3,
-                  itemBuilder: (context, index) {
-                    return _buildBookCard(context, index);
-                  },
+              if (_loadingReco)
+                Center(child: CircularProgressIndicator(color: Color(0xFFECC77D)))
+              else if (_recommendedBooks.isEmpty)
+                Padding(
+                  padding: EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    'Ajoutez des livres à vos étagères pour obtenir des recommandations personnalisées.',
+                    style: TextStyle(fontSize: 13, color: Colors.grey[400]),
+                  ),
+                )
+              else
+                SizedBox(
+                  height: 220,
+                  child: ListView.builder(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: _recommendedBooks.length,
+                    itemBuilder: (context, index) =>
+                        _buildRecoCard(_recommendedBooks[index]),
+                  ),
                 ),
-              ),
               SizedBox(height: 20),
             ],
           ),
@@ -327,87 +346,83 @@ class _AccueilPageState extends State<AccueilPage> {
     );
   }
 
-  Widget _buildBookCard(BuildContext context, int index) {
-    final List<Map<String, dynamic>> bookData = [
-      {
-        'title': 'Portrait Photography',
-        'author': 'Adam Silver',
-        'coverColor': Color(0xFFE8A38C),
-      },
-      {
-        'title': 'Great Travel At Desert',
-        'author': 'Sanchit Howdy',
-        'coverColor': Color(0xFFECC77D),
-      },
-      {
-        'title': 'Tips Of Simple Lifestyle',
-        'author': 'Bratt Smith',
-        'coverColor': Color(0xFF6B8E7A),
-      },
-    ];
+  Widget _buildSectionTitle(String title, {String? subtitle}) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Container(
+          width: 4,
+          height: subtitle != null ? 36 : 22,
+          decoration: BoxDecoration(
+            color: Color(0xFFECC77D),
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        SizedBox(width: 10),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title,
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
+            if (subtitle != null) ...[
+              SizedBox(height: 2),
+              Text(subtitle, style: TextStyle(fontSize: 11, color: Colors.grey[500])),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRecoCard(Map<String, dynamic> book) {
+    final coverUrl = book['cover_image_url'] as String?;
+    final title    = book['title']       as String? ?? '';
+    final author   = book['author_name'] as String? ?? '';
+
+    final bookMap = {
+      'google_books_id': book['google_books_id'],
+      'title':           title,
+      'author':          author,
+      'cover_image_url': coverUrl,
+      'year':            book['published_year']?.toString() ?? '',
+      'categories':      <String>[],
+    };
 
     return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => BookDetailPage(book: bookData[index]),
-          ),
-        );
-      },
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => BookDetailPage(book: bookMap)),
+      ),
       child: Container(
-      width: 140,
-      margin: EdgeInsets.only(right: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Book cover placeholder
-          Container(
-            height: 200,
-            width: 140,
-            decoration: BoxDecoration(
-              color: bookData[index]['coverColor'],
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.1),
-                  blurRadius: 8,
-                  offset: Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Center(
-              child: Icon(
-                Icons.book,
-                size: 40,
-                color: Colors.white.withOpacity(0.3),
+        width: 130,
+        margin: EdgeInsets.only(right: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              height: 160,
+              decoration: BoxDecoration(
+                color: Color(0xFFF5E9D3),
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 8, offset: Offset(0, 4))],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: coverUrl != null
+                    ? Image.network(coverUrl, fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Center(
+                          child: Icon(Icons.book, size: 36, color: Color(0xFFECC77D).withOpacity(0.4))))
+                    : Center(child: Icon(Icons.book, size: 36, color: Color(0xFFECC77D).withOpacity(0.4))),
               ),
             ),
-          ),
-          SizedBox(height: 10),
-
-          // Book title
-          Text(
-            bookData[index]['title']!,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-            ),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-          SizedBox(height: 4),
-
-          // Author name
-          Text(
-            bookData[index]['author']!,
-            style: TextStyle(
-              fontSize: 11,
-              color: Colors.grey[600],
-            ),
-          ),
-        ],
-      ),
+            SizedBox(height: 10),
+            Text(title,  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                maxLines: 2, overflow: TextOverflow.ellipsis),
+            SizedBox(height: 2),
+            Text(author, style: TextStyle(fontSize: 11, color: Colors.grey[600]),
+                maxLines: 1, overflow: TextOverflow.ellipsis),
+          ],
+        ),
       ),
     );
   }

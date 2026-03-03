@@ -52,6 +52,37 @@ class ApiService {
     return {'books_read': 0, 'pages_read': 0, 'time_spent_minutes': 0, 'current_streak': 0};
   }
 
+  /// Recherche d'utilisateurs par nom
+  static Future<List<Map<String, dynamic>>> searchUsers(String token, String query) async {
+    final uri = Uri.parse('$baseUrl/users/search').replace(queryParameters: {'q': query});
+    final response = await http.get(uri, headers: {'Authorization': 'Bearer $token'});
+    if (response.statusCode == 200) {
+      return (jsonDecode(response.body) as List).cast<Map<String, dynamic>>();
+    }
+    return [];
+  }
+
+  /// Recommandations personnalisées (filtrage collaboratif)
+  static Future<List<Map<String, dynamic>>> getRecommendations(String token) async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/books/recommendations'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+    if (response.statusCode == 200) {
+      return (jsonDecode(response.body) as List).cast<Map<String, dynamic>>();
+    }
+    return [];
+  }
+
+  /// Livres les plus populaires (triés par nombre d'ajouts en étagère)
+  static Future<List<Map<String, dynamic>>> getPopularBooks() async {
+    final response = await http.get(Uri.parse('$baseUrl/books/popular'));
+    if (response.statusCode == 200) {
+      return (jsonDecode(response.body) as List).cast<Map<String, dynamic>>();
+    }
+    return [];
+  }
+
   /// Nombre de fois que ce livre a été ajouté à une étagère (toutes confondues)
   static Future<int> getBookShelfCount(String googleBooksId) async {
     final response = await http.get(

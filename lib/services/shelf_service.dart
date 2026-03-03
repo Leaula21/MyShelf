@@ -93,6 +93,15 @@ class ShelfService {
     );
   }
 
+  static Future<void> deleteShelf(int shelfId) async {
+    final headers = await _authHeaders();
+    final res = await http.delete(
+      Uri.parse('${ApiService.baseUrl}/shelves/$shelfId'),
+      headers: headers,
+    );
+    if (res.statusCode != 200) throw Exception('Impossible de supprimer cette étagère');
+  }
+
   static Future<void> moveBook({
     required int fromShelfId,
     required int toShelfId,

@@ -1,9 +1,49 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
 
-class CommunautePage extends StatelessWidget {
+class CommunautePage extends StatefulWidget {
+  @override
+  State<CommunautePage> createState() => _CommunautePageState();
+}
+
+class _CommunautePageState extends State<CommunautePage> {
+  final TextEditingController _searchController = TextEditingController();
+  List<Map<String, dynamic>> _userResults   = [];
+  bool                       _isSearching   = false;
+  bool                       _hasSearched   = false;
+  Timer?                     _debounce;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  void _onSearchChanged(String value) {
+    _debounce?.cancel();
+    if (value.trim().length < 2) {
+      setState(() { _userResults = []; _hasSearched = false; _isSearching = false; });
+      return;
+    }
+    _debounce = Timer(Duration(milliseconds: 400), () => _searchUsers(value.trim()));
+  }
+
+  Future<void> _searchUsers(String query) async {
+    setState(() { _isSearching = true; _hasSearched = true; });
+    try {
+      final token = await AuthService.getToken();
+      if (token == null) { setState(() => _isSearching = false); return; }
+      final results = await ApiService.searchUsers(token, query);
+      if (mounted) setState(() { _userResults = results; _isSearching = false; });
+    } catch (_) {
+      if (mounted) setState(() => _isSearching = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
@@ -21,46 +61,144 @@ class CommunautePage extends StatelessWidget {
             ),
             SizedBox(height: 16),
 
-            // Tabs
+            // Barre de recherche utilisateurs
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 24),
               child: Container(
-                padding: EdgeInsets.all(4),
+                height: 46,
                 decoration: BoxDecoration(
-                  color: Color(0xFFF5E9D3),
+                  color: Colors.white,
                   borderRadius: BorderRadius.circular(25),
+                  boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: Offset(0, 2))],
                 ),
-                child: TabBar(
-                  indicator: BoxDecoration(
-                    color: Color(0xFFECC77D),
-                    borderRadius: BorderRadius.circular(22),
+                child: TextField(
+                  controller: _searchController,
+                  onChanged: _onSearchChanged,
+                  decoration: InputDecoration(
+                    hintText: 'Rechercher un utilisateur...',
+                    hintStyle: TextStyle(color: Colors.grey[400], fontSize: 13),
+                    prefixIcon: Icon(Icons.person_search, color: Colors.grey[400], size: 20),
+                    suffixIcon: _searchController.text.isNotEmpty
+                        ? IconButton(
+                            icon: Icon(Icons.close, color: Colors.grey[400], size: 18),
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() { _userResults = []; _hasSearched = false; });
+                            },
+                          )
+                        : null,
+                    border: InputBorder.none,
+                    contentPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 13),
                   ),
-                  indicatorSize: TabBarIndicatorSize.tab,
-                  indicatorPadding: EdgeInsets.all(2),
-                  labelColor: Colors.white,
-                  unselectedLabelColor: Color(0xFF8B7355),
-                  labelStyle: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                  unselectedLabelStyle: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-                  dividerColor: Colors.transparent,
-                  tabs: [
-                    Tab(text: 'Fil'),
-                    Tab(text: 'Mon activité'),
+                ),
+              ),
+            ),
+            SizedBox(height: 16),
+
+            // Résultats de recherche OU tabs
+            if (_hasSearched)
+              Expanded(child: _buildUserResults())
+            else ...[
+              // Tabs
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 24),
+                child: Container(
+                  padding: EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: Color(0xFFF5E9D3),
+                    borderRadius: BorderRadius.circular(25),
+                  ),
+                  child: TabBar(
+                    indicator: BoxDecoration(
+                      color: Color(0xFFECC77D),
+                      borderRadius: BorderRadius.circular(22),
+                    ),
+                    indicatorSize: TabBarIndicatorSize.tab,
+                    indicatorPadding: EdgeInsets.all(2),
+                    labelColor: Colors.white,
+                    unselectedLabelColor: Color(0xFF8B7355),
+                    labelStyle: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                    unselectedLabelStyle: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                    dividerColor: Colors.transparent,
+                    tabs: [
+                      Tab(text: 'Fil'),
+                      Tab(text: 'Mon activité'),
+                    ],
+                  ),
+                ),
+              ),
+              SizedBox(height: 12),
+
+              Expanded(
+                child: TabBarView(
+                  children: [
+                    _ActivityList(mine: false),
+                    _ActivityList(mine: true),
                   ],
                 ),
               ),
-            ),
-            SizedBox(height: 12),
-
-            Expanded(
-              child: TabBarView(
-                children: [
-                  _ActivityList(mine: false),
-                  _ActivityList(mine: true),
-                ],
-              ),
-            ),
+            ],
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildUserResults() {
+    if (_isSearching) {
+      return Center(child: CircularProgressIndicator(color: Color(0xFFECC77D)));
+    }
+    if (_userResults.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.person_off_outlined, size: 56, color: Colors.grey[300]),
+            SizedBox(height: 12),
+            Text('Aucun utilisateur trouvé', style: TextStyle(fontSize: 14, color: Colors.grey[500])),
+          ],
+        ),
+      );
+    }
+    return ListView.builder(
+      padding: EdgeInsets.symmetric(horizontal: 24),
+      itemCount: _userResults.length,
+      itemBuilder: (context, index) => _buildUserCard(_userResults[index]),
+    );
+  }
+
+  Widget _buildUserCard(Map<String, dynamic> user) {
+    final String username = user['username'] as String? ?? '?';
+    final colors = [
+      Color(0xFFE8A38C), Color(0xFF9DC4C3), Color(0xFFECC77D),
+      Color(0xFF7BA3C9), Color(0xFF8DC9A3), Color(0xFFDDA8CF),
+    ];
+    final color = colors[username.codeUnitAt(0) % colors.length];
+
+    return Container(
+      margin: EdgeInsets.only(bottom: 10),
+      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 8, offset: Offset(0, 2))],
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 22,
+            backgroundColor: color,
+            child: Text(
+              username[0].toUpperCase(),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+            ),
+          ),
+          SizedBox(width: 14),
+          Text(
+            username,
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.black87),
+          ),
+        ],
       ),
     );
   }
@@ -169,7 +307,6 @@ class _ActivityListState extends State<_ActivityList> with AutomaticKeepAliveCli
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // En-tête : avatar + nom + heure
           Row(
             children: [
               CircleAvatar(
@@ -194,8 +331,6 @@ class _ActivityListState extends State<_ActivityList> with AutomaticKeepAliveCli
             ],
           ),
           SizedBox(height: 12),
-
-          // Contenu selon le type
           _buildContent(type, bookTitle, meta),
         ],
       ),
@@ -290,8 +425,6 @@ class _ActivityListState extends State<_ActivityList> with AutomaticKeepAliveCli
         return SizedBox.shrink();
     }
   }
-
-  // ── Helpers ───────────────────────────────────────────────
 
   Color _avatarColor(String username) {
     final colors = [

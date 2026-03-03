@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/book.dart';
 import '../services/api_service.dart';
+import '../services/auth_service.dart';
 import '../services/mood_service.dart';
 import 'book_detail_page.dart';
 
@@ -41,12 +42,37 @@ class _ParcourirPageState extends State<ParcourirPage> {
     {'name': 'Juvenile Fiction', 'icon': Icons.child_care,     'subject': 'Juvenile Fiction'},
   ];
 
-  // Livres populaires statiques (en attendant un vrai endpoint)
-  final List<Map<String, dynamic>> _popularBooks = [
-    {'title': 'Dune',          'author': 'Frank Herbert',              'rating': 4.8, 'coverColor': Color(0xFFD4A574)},
-    {'title': '1984',          'author': 'George Orwell',              'rating': 4.7, 'coverColor': Color(0xFF6B8E7A)},
-    {'title': 'Le Petit Prince','author': 'Antoine de Saint-Exupéry', 'rating': 4.9, 'coverColor': Color(0xFF7BA3C9)},
-  ];
+  List<Map<String, dynamic>> _popularBooks    = [];
+  bool                       _loadingPopular  = true;
+  List<Map<String, dynamic>> _recommendedBooks = [];
+  bool                       _loadingReco      = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPopular();
+    _loadRecommendations();
+  }
+
+  Future<void> _loadPopular() async {
+    try {
+      final books = await ApiService.getPopularBooks();
+      if (mounted) setState(() { _popularBooks = books; _loadingPopular = false; });
+    } catch (_) {
+      if (mounted) setState(() => _loadingPopular = false);
+    }
+  }
+
+  Future<void> _loadRecommendations() async {
+    try {
+      final token = await AuthService.getToken();
+      if (token == null) { if (mounted) setState(() => _loadingReco = false); return; }
+      final books = await ApiService.getRecommendations(token);
+      if (mounted) setState(() { _recommendedBooks = books; _loadingReco = false; });
+    } catch (_) {
+      if (mounted) setState(() => _loadingReco = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -55,49 +81,36 @@ class _ParcourirPageState extends State<ParcourirPage> {
   }
 
   // Construit la query API en combinant texte + filtre catégorie
+  // Google Books cherche nativement dans le titre ET l'auteur avec le paramètre q
   String _buildApiQuery(String userText) {
+    final text    = userText.trim();
     final subject = _selectedCategoryIndex > 0
         ? _categories[_selectedCategoryIndex]['subject'] as String?
         : null;
-    if (subject != null && userText.trim().isNotEmpty) return '${userText.trim()} subject:$subject';
+    if (subject != null && text.isNotEmpty) return '$text subject:$subject';
     if (subject != null) return 'subject:$subject';
-    return userText.trim();
+    return text;
   }
 
   Future<void> _onMoodTap(int index) async {
     setState(() => _selectedMoodIndex = index);
-    if (index == 0) {
-      // "Tous" — on remet la page normale
-      setState(() { _searchResults = []; _hasSearched = false; _searchError = null; });
-      return;
-    }
-    final moodName = _moods[index];
-    setState(() { _isSearching = true; _searchError = null; _hasSearched = true; });
-    try {
-      final books = await MoodService.getBooksByMood(moodName);
-      setState(() {
-        _searchResults = books.map((e) => Book.fromJson(e)).toList();
-        _isSearching   = false;
-      });
-    } catch (_) {
-      setState(() { _isSearching = false; _searchError = 'Impossible de charger les résultats.'; });
-    }
+    await _applyFilters();
   }
 
   void _onCategoryTap(int index) {
     setState(() => _selectedCategoryIndex = index);
-    final searchText = _searchController.text.trim();
-    if (index == 0 && searchText.isEmpty) {
-      setState(() { _searchResults = []; _hasSearched = false; _searchError = null; });
-      return;
-    }
-    _search(searchText);
+    _applyFilters();
   }
 
-  Future<void> _search(String query) async {
-    final apiQuery = _buildApiQuery(query);
+  Future<void> _search(String _) async => _applyFilters();
 
-    if (apiQuery.isEmpty) {
+  Future<void> _applyFilters() async {
+    final hasMood     = _selectedMoodIndex > 0;
+    final hasCategory = _selectedCategoryIndex > 0;
+    final searchText  = _searchController.text.trim();
+
+    // Aucun filtre → page normale
+    if (!hasMood && !hasCategory && searchText.isEmpty) {
       setState(() { _searchResults = []; _hasSearched = false; _searchError = null; });
       return;
     }
@@ -105,12 +118,32 @@ class _ParcourirPageState extends State<ParcourirPage> {
     setState(() { _isSearching = true; _searchError = null; _hasSearched = true; });
 
     try {
-      final results = await ApiService.searchBooks(apiQuery);
-      setState(() {
-        _searchResults = results.map((e) => Book.fromJson(e)).toList();
-        _isSearching   = false;
-      });
-    } catch (e) {
+      if (hasMood && (hasCategory || searchText.isNotEmpty)) {
+        // Combiné : intersection humeur (DB) ∩ catégorie/texte (Google Books)
+        final moodName  = _moods[_selectedMoodIndex];
+        final apiQuery  = _buildApiQuery(searchText);
+        final moodBooks = await MoodService.getBooksByMood(moodName);
+        final moodIds   = moodBooks.map((b) => b['google_books_id'] as String).toSet();
+        final apiBooks  = await ApiService.searchBooks(apiQuery);
+        final combined  = apiBooks.where((b) => moodIds.contains(b['google_books_id'] as String)).toList();
+        setState(() { _searchResults = combined.map((e) => Book.fromJson(e)).toList(); _isSearching = false; });
+
+      } else if (hasMood) {
+        // Seulement humeur → DB
+        final books = await MoodService.getBooksByMood(_moods[_selectedMoodIndex]);
+        setState(() { _searchResults = books.map((e) => Book.fromJson(e)).toList(); _isSearching = false; });
+
+      } else {
+        // Seulement catégorie / texte → Google Books
+        final apiQuery = _buildApiQuery(searchText);
+        if (apiQuery.isEmpty) {
+          setState(() { _searchResults = []; _hasSearched = false; _isSearching = false; });
+          return;
+        }
+        final results = await ApiService.searchBooks(apiQuery);
+        setState(() { _searchResults = results.map((e) => Book.fromJson(e)).toList(); _isSearching = false; });
+      }
+    } catch (_) {
       setState(() { _isSearching = false; _searchError = 'Impossible de charger les résultats.'; });
     }
   }
@@ -177,9 +210,22 @@ class _ParcourirPageState extends State<ParcourirPage> {
                   onChanged: (value) => setState(() {}), // pour afficher/cacher la croix
                 ),
               ),
+              SizedBox(height: 20),
+
+              // ── FILTRES (toujours visibles) ──────────────────────
+              // Humeurs
+              Text("Humeur", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              SizedBox(height: 10),
+              _buildMoodsGrid(),
+              SizedBox(height: 16),
+
+              // Catégories
+              Text("Catégories", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              SizedBox(height: 10),
+              _buildCategoriesList(),
               SizedBox(height: 24),
 
-              // ── RÉSULTATS DE RECHERCHE ──────────────────────────
+              // ── RÉSULTATS ou PAGE NORMALE ────────────────────────
               if (_hasSearched) ...[
                 if (_isSearching)
                   Center(child: Padding(
@@ -192,39 +238,49 @@ class _ParcourirPageState extends State<ParcourirPage> {
                   _buildEmptyState()
                 else
                   _buildSearchResults(),
-              ]
-
-              // ── PAGE NORMALE (pas de recherche) ─────────────────
-              else ...[
-                // Humeurs
-                Text("Humeur", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                SizedBox(height: 12),
-                _buildMoodsGrid(),
-                SizedBox(height: 20),
-
-                // Catégories
-                Text("Catégories", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                SizedBox(height: 12),
-                _buildCategoriesList(),
+              ] else ...[
+                // Populaires
+                _buildSectionTitle('Populaires'),
+                SizedBox(height: 16),
+                if (_loadingPopular)
+                  Center(child: CircularProgressIndicator(color: Color(0xFFECC77D)))
+                else if (_popularBooks.isEmpty)
+                  Text('Aucun livre populaire pour l\'instant.',
+                      style: TextStyle(fontSize: 13, color: Colors.grey[400]))
+                else
+                  SizedBox(
+                    height: 220,
+                    child: ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: _popularBooks.length,
+                      itemBuilder: (context, index) => _buildPopularBookCard(_popularBooks[index]),
+                    ),
+                  ),
                 SizedBox(height: 30),
 
-                // Populaires
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text("Populaires", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                    Text("Voir tout", style: TextStyle(fontSize: 14, color: Color(0xFFE8A38C), fontWeight: FontWeight.w500)),
-                  ],
-                ),
+                // Recommandés
+                _buildSectionTitle('Recommandés pour vous',
+                    subtitle: 'Basé sur les lectures de la communauté'),
                 SizedBox(height: 16),
-                Container(
-                  height: 220,
-                  child: ListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: _popularBooks.length,
-                    itemBuilder: (context, index) => _buildPopularBookCard(_popularBooks[index]),
+                if (_loadingReco)
+                  Center(child: CircularProgressIndicator(color: Color(0xFFECC77D)))
+                else if (_recommendedBooks.isEmpty)
+                  Padding(
+                    padding: EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      'Ajoutez des livres à vos étagères pour obtenir des recommandations personnalisées.',
+                      style: TextStyle(fontSize: 13, color: Colors.grey[400]),
+                    ),
+                  )
+                else
+                  SizedBox(
+                    height: 220,
+                    child: ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: _recommendedBooks.length,
+                      itemBuilder: (context, index) => _buildPopularBookCard(_recommendedBooks[index]),
+                    ),
                   ),
-                ),
               ],
             ],
           ),
@@ -234,14 +290,18 @@ class _ParcourirPageState extends State<ParcourirPage> {
   }
 
   String _buildResultsLabel() {
-    final count   = _searchResults.length;
-    final s       = count > 1 ? 's' : '';
-    final catName = _selectedCategoryIndex > 0
-        ? _categories[_selectedCategoryIndex]['name'] as String : null;
-    final moodName = _selectedMoodIndex > 0
-        ? _moods[_selectedMoodIndex] : null;
-    final text    = _searchController.text.trim();
+    final count    = _searchResults.length;
+    final s        = count > 1 ? 's' : '';
+    final catName  = _selectedCategoryIndex > 0 ? _categories[_selectedCategoryIndex]['name'] as String : null;
+    final moodName = _selectedMoodIndex > 0 ? _moods[_selectedMoodIndex] : null;
+    final text     = _searchController.text.trim();
 
+    if (moodName != null && catName != null && text.isNotEmpty)
+      return '$count livre$s · $moodName + $catName + « $text »';
+    if (moodName != null && catName != null)
+      return '$count livre$s · humeur « $moodName » dans $catName';
+    if (moodName != null && text.isNotEmpty)
+      return '$count livre$s · humeur « $moodName » + « $text »';
     if (moodName != null) return '$count livre$s avec humeur « $moodName »';
     if (catName != null && text.isNotEmpty) return '$count résultat$s pour « $text » dans $catName';
     if (catName != null) return '$count résultat$s dans $catName';
@@ -464,12 +524,57 @@ class _ParcourirPageState extends State<ParcourirPage> {
     );
   }
 
-  // ── Carte livre populaire ────────────────────────────────────
+  // ── Titre de section ─────────────────────────────────────────
+  Widget _buildSectionTitle(String title, {String? subtitle}) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Container(
+          width: 4,
+          height: subtitle != null ? 36 : 22,
+          decoration: BoxDecoration(
+            color: Color(0xFFECC77D),
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        SizedBox(width: 10),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title,
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
+            if (subtitle != null) ...[
+              SizedBox(height: 2),
+              Text(subtitle,
+                  style: TextStyle(fontSize: 11, color: Colors.grey[500])),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+
+  // ── Carte livre populaire ─────────────────────────────────────────
   Widget _buildPopularBookCard(Map<String, dynamic> book) {
+    final coverUrl   = book['cover_image_url'] as String?;
+    final title      = book['title'] as String? ?? '';
+    final author     = book['author_name'] as String? ?? '';
+    final shelfCount = (book['shelf_count'] as num?)?.toInt() ?? 0;
+
+    // Convertit en format attendu par BookDetailPage
+    final bookMap = {
+      'google_books_id': book['google_books_id'],
+      'title':           title,
+      'author':          author,
+      'cover_image_url': coverUrl,
+      'year':            book['published_year']?.toString() ?? '',
+      'categories':      <String>[],
+    };
+
     return GestureDetector(
       onTap: () => Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => BookDetailPage(book: book)),
+        MaterialPageRoute(builder: (_) => BookDetailPage(book: bookMap)),
       ),
       child: Container(
         width: 140,
@@ -480,13 +585,20 @@ class _ParcourirPageState extends State<ParcourirPage> {
             Container(
               height: 160,
               decoration: BoxDecoration(
-                color: book['coverColor'],
+                color: Color(0xFFF5E9D3),
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 8, offset: Offset(0, 4))],
               ),
               child: Stack(
+                fit: StackFit.expand,
                 children: [
-                  Center(child: Icon(Icons.book, size: 40, color: Colors.white.withOpacity(0.3))),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: coverUrl != null
+                        ? Image.network(coverUrl, fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Center(child: Icon(Icons.book, size: 40, color: Color(0xFFECC77D).withOpacity(0.4))))
+                        : Center(child: Icon(Icons.book, size: 40, color: Color(0xFFECC77D).withOpacity(0.4))),
+                  ),
                   Positioned(
                     top: 8, right: 8,
                     child: Container(
@@ -495,9 +607,9 @@ class _ParcourirPageState extends State<ParcourirPage> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.star, size: 12, color: Color(0xFFECC77D)),
+                          Icon(Icons.bookmark, size: 12, color: Color(0xFFECC77D)),
                           SizedBox(width: 4),
-                          Text(book['rating'].toString(), style: TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.w600)),
+                          Text('$shelfCount', style: TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.w600)),
                         ],
                       ),
                     ),
@@ -506,9 +618,9 @@ class _ParcourirPageState extends State<ParcourirPage> {
               ),
             ),
             SizedBox(height: 10),
-            Text(book['title'], style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(title,  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
             SizedBox(height: 2),
-            Text(book['author'], style: TextStyle(fontSize: 11, color: Colors.grey[600]), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(author, style: TextStyle(fontSize: 11, color: Colors.grey[600]),    maxLines: 1, overflow: TextOverflow.ellipsis),
           ],
         ),
       ),

@@ -5,6 +5,7 @@ import '../services/auth_service.dart';
 import '../services/api_service.dart';
 import 'modifier_profil_page.dart';
 import 'statistiques_page.dart';
+import '../utils/avatar_data.dart';
 import 'infos_personnelles_page.dart';
 import 'user_profil_page.dart';
 
@@ -441,11 +442,7 @@ class _ProfilPageState extends State<ProfilPage> {
               Center(
                 child: Column(
                   children: [
-                    Container(
-                      width: 100, height: 100,
-                      decoration: BoxDecoration(color: Color(0xFFECC77D), shape: BoxShape.circle),
-                      child: Icon(Icons.person, size: 50, color: Colors.white),
-                    ),
+                    AvatarData.build(_user?['avatar_url'] as String?, size: 100),
                     SizedBox(height: 16),
                     Text(username,
                         style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
@@ -578,7 +575,8 @@ class _ProfilPageState extends State<ProfilPage> {
               _buildMenuItem(
                 icon: Icons.edit, title: "Modifier le profil", color: Color(0xFFECC77D),
                 onTap: () => Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => ModifierProfilPage())),
+                    MaterialPageRoute(builder: (_) => ModifierProfilPage()))
+                    .then((updated) { if (updated == true && mounted) _loadData(); }),
               ),
               _buildMenuItem(
                 icon: Icons.bar_chart, title: "Statistiques de lecture", color: Color(0xFF7BA3C9),

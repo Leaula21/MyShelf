@@ -78,6 +78,40 @@ class _BibliothequePageState extends State<BibliothequePage> {
     }
   }
 
+  Future<void> _deleteShelf(int index) async {
+    final shelf = _shelves[index];
+    final name  = shelf['name'] as String;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text('Supprimer l\'étagère'),
+        content: Text('Supprimer "$name" et tous ses livres ?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text('Annuler')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text('Supprimer', style: TextStyle(color: Color(0xFFE8A38C))),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await ShelfService.deleteShelf(shelf['id'] as int);
+      if (mounted) {
+        setState(() {
+          _shelves.removeAt(index);
+          if (_selectedTabIndex >= _shelves.length) _selectedTabIndex = 0;
+        });
+        await _loadBooksForTab(_selectedTabIndex);
+      }
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Impossible de supprimer cette étagère')),
+      );
+    }
+  }
+
   Future<void> _removeBook(Map<String, dynamic> book) async {
     final shelfId = _shelves[_selectedTabIndex]['id'] == -1
         ? book['shelf_id'] as int
@@ -377,32 +411,47 @@ class _BibliothequePageState extends State<BibliothequePage> {
                 else ...[
                   // Onglets étagères
                   Container(
-                    height: 45,
+                    height: 70,
                     child: ListView.builder(
                       scrollDirection: Axis.horizontal,
                       itemCount: _shelves.length,
                       itemBuilder: (context, index) {
-                        final isSelected = _selectedTabIndex == index;
+                        final isSelected   = _selectedTabIndex == index;
+                        final shelf        = _shelves[index];
+                        final isDeletable  = shelf['id'] != -1 &&
+                            (shelf['is_default'] == false || shelf['is_default'] == 0);
                         return GestureDetector(
                           onTap: () {
                             setState(() => _selectedTabIndex = index);
                             _loadBooksForTab(index);
                           },
-                          child: Container(
-                            margin: EdgeInsets.only(right: 12),
-                            padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                            decoration: BoxDecoration(
-                              color: isSelected ? Color(0xFFECC77D) : Color(0xFFF5E9D3),
-                              borderRadius: BorderRadius.circular(25),
-                            ),
-                            child: Text(
-                              _shelves[index]['name'] as String,
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                                color: isSelected ? Colors.white : Color(0xFF8B7355),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                margin: EdgeInsets.only(right: 12),
+                                padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                                decoration: BoxDecoration(
+                                  color: isSelected ? Color(0xFFECC77D) : Color(0xFFF5E9D3),
+                                  borderRadius: BorderRadius.circular(25),
+                                ),
+                                child: Text(
+                                  _shelves[index]['name'] as String,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                                    color: isSelected ? Colors.white : Color(0xFF8B7355),
+                                  ),
+                                ),
                               ),
-                            ),
+                              if (isDeletable) ...[
+                                SizedBox(height: 4),
+                                GestureDetector(
+                                  onTap: () => _deleteShelf(index),
+                                  child: Icon(Icons.delete_outline, size: 16, color: Color(0xFFE8A38C)),
+                                ),
+                              ],
+                            ],
                           ),
                         );
                       },

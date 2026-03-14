@@ -332,17 +332,28 @@ class _BookDetailPageState extends State<BookDetailPage> {
               SizedBox(height: 24),
 
               // En-tête section commentaires
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('Rédiger un commentaire',
-                      style: TextStyle(fontSize: 14, color: Colors.grey[600])),
-                  IconButton(
-                    icon: Icon(Icons.edit, size: 20, color: Color(0xFFECC77D)),
-                    onPressed: _bookDbId != null ? () => _showCommentModal(context) : null,
-                  ),
-                ],
-              ),
+              Builder(builder: (_) {
+                final userComment = _currentUserId == null ? null
+                    : _comments.cast<Map<String, dynamic>>()
+                        .where((c) => c['user_id'] == _currentUserId)
+                        .fold<Map<String, dynamic>?>(null, (acc, c) => acc ?? c);
+                final hasComment = userComment != null;
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      hasComment ? 'Modifier ma note' : 'Rédiger un commentaire',
+                      style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                    ),
+                    IconButton(
+                      icon: Icon(Icons.edit, size: 20, color: Color(0xFFECC77D)),
+                      onPressed: _bookDbId != null
+                          ? () => _showCommentModal(context, existingComment: userComment)
+                          : null,
+                    ),
+                  ],
+                );
+              }),
               SizedBox(height: 16),
 
               // Liste commentaires

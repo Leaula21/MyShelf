@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
+import '../widgets/app_search_bar.dart';
 
 class CommunautePage extends StatefulWidget {
   @override
@@ -64,33 +65,13 @@ class _CommunautePageState extends State<CommunautePage> {
             // Barre de recherche utilisateurs
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 24),
-              child: Container(
+              child: AppSearchBar(
+                controller: _searchController,
+                hintText: 'Rechercher un utilisateur...',
+                prefixIcon: Icons.person_search,
                 height: 46,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(25),
-                  boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: Offset(0, 2))],
-                ),
-                child: TextField(
-                  controller: _searchController,
-                  onChanged: _onSearchChanged,
-                  decoration: InputDecoration(
-                    hintText: 'Rechercher un utilisateur...',
-                    hintStyle: TextStyle(color: Colors.grey[400], fontSize: 13),
-                    prefixIcon: Icon(Icons.person_search, color: Colors.grey[400], size: 20),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(
-                            icon: Icon(Icons.close, color: Colors.grey[400], size: 18),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() { _userResults = []; _hasSearched = false; });
-                            },
-                          )
-                        : null,
-                    border: InputBorder.none,
-                    contentPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 13),
-                  ),
-                ),
+                onChanged: _onSearchChanged,
+                onClear: () => setState(() { _userResults = []; _hasSearched = false; }),
               ),
             ),
             SizedBox(height: 16),

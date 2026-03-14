@@ -105,9 +105,22 @@ class _BibliothequePageState extends State<BibliothequePage> {
         });
         await _loadBooksForTab(_selectedTabIndex);
       }
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+      );
+    }
+  }
+
+  Future<void> _toggleVisibility(int index) async {
+    final shelf     = _shelves[index];
+    final isPublic  = shelf['is_public'] == true || shelf['is_public'] == 1;
+    try {
+      await ShelfService.updateShelfVisibility(shelf['id'] as int, isPublic: !isPublic);
+      if (mounted) setState(() => _shelves[index]['is_public'] = !isPublic);
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Impossible de supprimer cette étagère')),
+        SnackBar(content: Text('Erreur lors de la mise à jour de la visibilité')),
       );
     }
   }
@@ -263,7 +276,10 @@ class _BibliothequePageState extends State<BibliothequePage> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Padding(
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) {
+          bool isPublic = false;
+          return Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
         child: Container(
           decoration: BoxDecoration(
@@ -303,6 +319,25 @@ class _BibliothequePageState extends State<BibliothequePage> {
                     ),
                   ),
                 ),
+                SizedBox(height: 16),
+                // Toggle public/privé
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text("Étagère publique", style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.grey[700])),
+                        Text("Visible par les autres utilisateurs", style: TextStyle(fontSize: 12, color: Colors.grey[400])),
+                      ],
+                    ),
+                    Switch(
+                      value: isPublic,
+                      onChanged: (val) => setModalState(() => isPublic = val),
+                      activeColor: Color(0xFFECC77D),
+                    ),
+                  ],
+                ),
                 SizedBox(height: 24),
                 SizedBox(
                   width: double.infinity,
@@ -313,12 +348,12 @@ class _BibliothequePageState extends State<BibliothequePage> {
                       if (name.isEmpty) return;
                       Navigator.pop(ctx);
                       try {
-                        final newShelf = await ShelfService.createShelf(name);
+                        final newShelf = await ShelfService.createShelf(name, isPublic: isPublic);
                         if (mounted) setState(() => _shelves.add(newShelf));
-                      } catch (_) {
+                      } catch (e) {
                         if (mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Erreur création étagère')),
+                            SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
                           );
                         }
                       }
@@ -336,6 +371,8 @@ class _BibliothequePageState extends State<BibliothequePage> {
             ),
           ),
         ),
+      );
+        },
       ),
     );
   }
@@ -446,9 +483,25 @@ class _BibliothequePageState extends State<BibliothequePage> {
                               ),
                               if (isDeletable) ...[
                                 SizedBox(height: 4),
-                                GestureDetector(
-                                  onTap: () => _deleteShelf(index),
-                                  child: Icon(Icons.delete_outline, size: 16, color: Color(0xFFE8A38C)),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    GestureDetector(
+                                      onTap: () => _toggleVisibility(index),
+                                      child: Icon(
+                                        (shelf['is_public'] == true || shelf['is_public'] == 1)
+                                            ? Icons.lock_open
+                                            : Icons.lock_outline,
+                                        size: 15,
+                                        color: Colors.grey[400],
+                                      ),
+                                    ),
+                                    SizedBox(width: 6),
+                                    GestureDetector(
+                                      onTap: () => _deleteShelf(index),
+                                      child: Icon(Icons.delete_outline, size: 16, color: Color(0xFFE8A38C)),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ],

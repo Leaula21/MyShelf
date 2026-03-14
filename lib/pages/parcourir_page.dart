@@ -4,6 +4,9 @@ import '../services/api_service.dart';
 import '../services/auth_service.dart';
 import '../services/mood_service.dart';
 import 'book_detail_page.dart';
+import '../widgets/section_title.dart';
+import '../widgets/book_card.dart';
+import '../widgets/app_search_bar.dart';
 
 class ParcourirPage extends StatefulWidget {
   @override
@@ -180,35 +183,11 @@ class _ParcourirPageState extends State<ParcourirPage> {
               SizedBox(height: 20),
 
               // Barre de recherche
-              Container(
-                height: 50,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(25),
-                  boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: Offset(0, 2))],
-                ),
-                child: TextField(
-                  controller: _searchController,
-                  onSubmitted: _search,
-                  textInputAction: TextInputAction.search,
-                  decoration: InputDecoration(
-                    hintText: 'Rechercher un livre, un auteur...',
-                    hintStyle: TextStyle(color: Colors.grey[400], fontSize: 14),
-                    prefixIcon: Icon(Icons.search, color: Colors.grey[400]),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(
-                            icon: Icon(Icons.close, color: Colors.grey[400]),
-                            onPressed: () {
-                              _searchController.clear();
-                              _search(''); // relance avec catégorie seule si une est sélectionnée
-                            },
-                          )
-                        : null,
-                    border: InputBorder.none,
-                    contentPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 15),
-                  ),
-                  onChanged: (value) => setState(() {}), // pour afficher/cacher la croix
-                ),
+              AppSearchBar(
+                controller: _searchController,
+                hintText: 'Rechercher un livre, un auteur...',
+                onSubmitted: _search,
+                onClear: () => _search(''),
               ),
               SizedBox(height: 20),
 
@@ -240,7 +219,7 @@ class _ParcourirPageState extends State<ParcourirPage> {
                   _buildSearchResults(),
               ] else ...[
                 // Populaires
-                _buildSectionTitle('Populaires'),
+                SectionTitle(title: 'Populaires'),
                 SizedBox(height: 16),
                 if (_loadingPopular)
                   Center(child: CircularProgressIndicator(color: Color(0xFFECC77D)))
@@ -253,14 +232,20 @@ class _ParcourirPageState extends State<ParcourirPage> {
                     child: ListView.builder(
                       scrollDirection: Axis.horizontal,
                       itemCount: _popularBooks.length,
-                      itemBuilder: (context, index) => _buildPopularBookCard(_popularBooks[index]),
+                      itemBuilder: (context, index) => BookCard(
+                        book: _popularBooks[index],
+                        width: 140,
+                        shelfCount: (_popularBooks[index]['shelf_count'] as num?)?.toInt(),
+                      ),
                     ),
                   ),
                 SizedBox(height: 30),
 
                 // Recommandés
-                _buildSectionTitle('Recommandés pour vous',
-                    subtitle: 'Basé sur les lectures de la communauté'),
+                SectionTitle(
+                  title: 'Recommandés pour vous',
+                  subtitle: 'Basé sur les lectures de la communauté',
+                ),
                 SizedBox(height: 16),
                 if (_loadingReco)
                   Center(child: CircularProgressIndicator(color: Color(0xFFECC77D)))
@@ -278,7 +263,10 @@ class _ParcourirPageState extends State<ParcourirPage> {
                     child: ListView.builder(
                       scrollDirection: Axis.horizontal,
                       itemCount: _recommendedBooks.length,
-                      itemBuilder: (context, index) => _buildPopularBookCard(_recommendedBooks[index]),
+                      itemBuilder: (context, index) => BookCard(
+                        book: _recommendedBooks[index],
+                        width: 140,
+                      ),
                     ),
                   ),
               ],
@@ -524,106 +512,5 @@ class _ParcourirPageState extends State<ParcourirPage> {
     );
   }
 
-  // ── Titre de section ─────────────────────────────────────────
-  Widget _buildSectionTitle(String title, {String? subtitle}) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Container(
-          width: 4,
-          height: subtitle != null ? 36 : 22,
-          decoration: BoxDecoration(
-            color: Color(0xFFECC77D),
-            borderRadius: BorderRadius.circular(2),
-          ),
-        ),
-        SizedBox(width: 10),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title,
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
-            if (subtitle != null) ...[
-              SizedBox(height: 2),
-              Text(subtitle,
-                  style: TextStyle(fontSize: 11, color: Colors.grey[500])),
-            ],
-          ],
-        ),
-      ],
-    );
-  }
-
-  // ── Carte livre populaire ─────────────────────────────────────────
-  Widget _buildPopularBookCard(Map<String, dynamic> book) {
-    final coverUrl   = book['cover_image_url'] as String?;
-    final title      = book['title'] as String? ?? '';
-    final author     = book['author_name'] as String? ?? '';
-    final shelfCount = (book['shelf_count'] as num?)?.toInt() ?? 0;
-
-    // Convertit en format attendu par BookDetailPage
-    final bookMap = {
-      'google_books_id': book['google_books_id'],
-      'title':           title,
-      'author':          author,
-      'cover_image_url': coverUrl,
-      'year':            book['published_year']?.toString() ?? '',
-      'categories':      <String>[],
-    };
-
-    return GestureDetector(
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => BookDetailPage(book: bookMap)),
-      ),
-      child: Container(
-        width: 140,
-        margin: EdgeInsets.only(right: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              height: 160,
-              decoration: BoxDecoration(
-                color: Color(0xFFF5E9D3),
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 8, offset: Offset(0, 4))],
-              ),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: coverUrl != null
-                        ? Image.network(coverUrl, fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Center(child: Icon(Icons.book, size: 40, color: Color(0xFFECC77D).withOpacity(0.4))))
-                        : Center(child: Icon(Icons.book, size: 40, color: Color(0xFFECC77D).withOpacity(0.4))),
-                  ),
-                  Positioned(
-                    top: 8, right: 8,
-                    child: Container(
-                      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(color: Colors.black.withOpacity(0.6), borderRadius: BorderRadius.circular(12)),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.bookmark, size: 12, color: Color(0xFFECC77D)),
-                          SizedBox(width: 4),
-                          Text('$shelfCount', style: TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.w600)),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(height: 10),
-            Text(title,  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
-            SizedBox(height: 2),
-            Text(author, style: TextStyle(fontSize: 11, color: Colors.grey[600]),    maxLines: 1, overflow: TextOverflow.ellipsis),
-          ],
-        ),
-      ),
-    );
-  }
 }
+

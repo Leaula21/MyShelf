@@ -36,17 +36,16 @@ class ShelfService {
     throw Exception('Erreur livres étagère (${res.statusCode})');
   }
 
-  static Future<Map<String, dynamic>> createShelf(String name) async {
+  static Future<Map<String, dynamic>> createShelf(String name, {bool isPublic = false}) async {
     final headers = await _authHeaders();
     final res = await http.post(
       Uri.parse('${ApiService.baseUrl}/shelves'),
       headers: headers,
-      body: jsonEncode({'name': name}),
+      body: jsonEncode({'name': name, 'is_public': isPublic}),
     );
-    if (res.statusCode == 201) {
-      return jsonDecode(res.body) as Map<String, dynamic>;
-    }
-    throw Exception('Erreur création étagère (${res.statusCode})');
+    if (res.statusCode == 201) return jsonDecode(res.body) as Map<String, dynamic>;
+    final msg = (jsonDecode(res.body) as Map<String, dynamic>)['message'] ?? 'Erreur création étagère';
+    throw Exception(msg);
   }
 
   /// Sauvegarde le livre en BDD si besoin et retourne son ID interne
@@ -99,7 +98,31 @@ class ShelfService {
       Uri.parse('${ApiService.baseUrl}/shelves/$shelfId'),
       headers: headers,
     );
-    if (res.statusCode != 200) throw Exception('Impossible de supprimer cette étagère');
+    if (res.statusCode != 200) {
+      final msg = (jsonDecode(res.body) as Map<String, dynamic>)['message'] ?? 'Impossible de supprimer cette étagère';
+      throw Exception(msg);
+    }
+  }
+
+  static Future<void> updateShelfVisibility(int shelfId, {required bool isPublic}) async {
+    final headers = await _authHeaders();
+    await http.put(
+      Uri.parse('${ApiService.baseUrl}/shelves/$shelfId/visibility'),
+      headers: headers,
+      body: jsonEncode({'is_public': isPublic}),
+    );
+  }
+
+  static Future<List<Map<String, dynamic>>> getPublicShelvesForUser(int userId) async {
+    final headers = await _authHeaders();
+    final res = await http.get(
+      Uri.parse('${ApiService.baseUrl}/shelves/user/$userId'),
+      headers: headers,
+    );
+    if (res.statusCode == 200) {
+      return (jsonDecode(res.body) as List).cast<Map<String, dynamic>>();
+    }
+    return [];
   }
 
   static Future<void> moveBook({

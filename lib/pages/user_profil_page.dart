@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import '../services/auth_service.dart';
 import '../services/api_service.dart';
+import '../services/shelf_service.dart';
 
 class UserProfilPage extends StatefulWidget {
   final int userId;
@@ -17,8 +18,7 @@ class _UserProfilPageState extends State<UserProfilPage> {
   bool _isLoading  = true;
   bool _isFollowing = false;
   Map<String, dynamic>? _user;
-
-  final Map<String, bool> _shelfExpanded = {'À lire': true, 'En cours': true};
+  List<Map<String, dynamic>> _publicShelves = [];
 
   final List<Color> _avatarColors = [
     Color(0xFFE8A38C), Color(0xFF7BA3C9), Color(0xFF9B8AC4),
@@ -33,13 +33,15 @@ class _UserProfilPageState extends State<UserProfilPage> {
 
   Future<void> _loadData() async {
     try {
-      final response = await http.get(
-        Uri.parse('${ApiService.baseUrl}/users/${widget.userId}'),
-      );
+      final results = await Future.wait([
+        http.get(Uri.parse('${ApiService.baseUrl}/users/${widget.userId}')),
+        ShelfService.getPublicShelvesForUser(widget.userId),
+      ]);
       if (!mounted) return;
       setState(() {
-        _user      = jsonDecode(response.body) as Map<String, dynamic>;
-        _isLoading = false;
+        _user          = jsonDecode((results[0] as http.Response).body) as Map<String, dynamic>;
+        _publicShelves = results[1] as List<Map<String, dynamic>>;
+        _isLoading     = false;
       });
     } catch (_) {
       if (mounted) setState(() => _isLoading = false);
@@ -200,19 +202,38 @@ class _UserProfilPageState extends State<UserProfilPage> {
               ),
               SizedBox(height: 30),
 
-              // Shelves (placeholder — will be connected later)
-              _buildShelfHeader("À lire"),
-              if (_shelfExpanded['À lire']!) ...[
-                SizedBox(height: 16),
-                _buildBookPlaceholderRow(),
-              ],
-              SizedBox(height: 20),
-
-              _buildShelfHeader("En cours"),
-              if (_shelfExpanded['En cours']!) ...[
-                SizedBox(height: 16),
-                _buildBookPlaceholderRow(),
-              ],
+              // Étagères publiques
+              if (_publicShelves.isEmpty)
+                Padding(
+                  padding: EdgeInsets.symmetric(vertical: 20),
+                  child: Center(
+                    child: Text(
+                      'Aucune étagère publique',
+                      style: TextStyle(fontSize: 13, color: Colors.grey[400]),
+                    ),
+                  ),
+                )
+              else
+                ..._publicShelves.map((shelf) {
+                  final name = shelf['name'] as String? ?? '';
+                  return Padding(
+                    padding: EdgeInsets.only(bottom: 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.lock_open, size: 14, color: Colors.grey[400]),
+                            SizedBox(width: 6),
+                            Text(name, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: Colors.black87)),
+                          ],
+                        ),
+                        SizedBox(height: 12),
+                        _buildBookPlaceholderRow(),
+                      ],
+                    ),
+                  );
+                }).toList(),
               SizedBox(height: 40),
             ],
           ),
@@ -231,23 +252,6 @@ class _UserProfilPageState extends State<UserProfilPage> {
     );
   }
 
-  Widget _buildShelfHeader(String title) {
-    bool isExpanded = _shelfExpanded[title] ?? true;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: Colors.black87)),
-        GestureDetector(
-          onTap: () => setState(() => _shelfExpanded[title] = !isExpanded),
-          child: Icon(
-            isExpanded ? Icons.visibility : Icons.visibility_off,
-            color: isExpanded ? Color(0xFFE8A38C) : Colors.grey[400],
-            size: 22,
-          ),
-        ),
-      ],
-    );
-  }
 
   Widget _buildStatCard(String value, String label, Color valueColor) {
     return Expanded(

@@ -19,7 +19,8 @@
       "WebSearch",
       "WebFetch(domain:serpapi.com)",
       "WebFetch(domain:github.com)",
-      "Bash(curl -s \"https://www.googleapis.com/books/v1/volumes?q=subject:Fiction&langRestrict=fr&maxResults=5&key=AIzaSyAqv6PbPlm0eEtq3QNozHKc0aYQEZ-ja0I\" | python -c \"\nimport sys,json\nd=json.load\\(sys.stdin\\)\nfor item in d.get\\('items',[]\\):\n    info = item.get\\('volumeInfo',{}\\)\n    print\\(info.get\\('title','?'\\), '|', info.get\\('categories',['?']\\)\\)\n\" 2>/dev/null)"
+      "Bash(curl -s \"https://www.googleapis.com/books/v1/volumes?q=subject:Fiction&langRestrict=fr&maxResults=5&key=AIzaSyAqv6PbPlm0eEtq3QNozHKc0aYQEZ-ja0I\" | python -c \"\nimport sys,json\nd=json.load\\(sys.stdin\\)\nfor item in d.get\\('items',[]\\):\n    info = item.get\\('volumeInfo',{}\\)\n    print\\(info.get\\('title','?'\\), '|', info.get\\('categories',['?']\\)\\)\n\" 2>/dev/null)",
+      "Bash(npm test 2>&1)"
     ]
   }
 }

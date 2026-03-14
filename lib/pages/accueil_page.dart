@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'book_detail_page.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
+import '../widgets/section_title.dart';
+import '../widgets/book_card.dart';
 
 class AccueilPage extends StatefulWidget {
   final VoidCallback onGoToBibliotheque;
@@ -125,8 +126,10 @@ class _AccueilPageState extends State<AccueilPage> {
               SizedBox(height: 30),
 
               // Recommendations section
-              _buildSectionTitle('Recommandés pour vous',
-                  subtitle: 'Basé sur les lectures de la communauté'),
+              SectionTitle(
+                title: 'Recommandés pour vous',
+                subtitle: 'Basé sur les lectures de la communauté',
+              ),
               SizedBox(height: 16),
 
               if (_loadingReco)
@@ -146,7 +149,7 @@ class _AccueilPageState extends State<AccueilPage> {
                     scrollDirection: Axis.horizontal,
                     itemCount: _recommendedBooks.length,
                     itemBuilder: (context, index) =>
-                        _buildRecoCard(_recommendedBooks[index]),
+                        BookCard(book: _recommendedBooks[index]),
                   ),
                 ),
               SizedBox(height: 20),
@@ -346,84 +349,5 @@ class _AccueilPageState extends State<AccueilPage> {
     );
   }
 
-  Widget _buildSectionTitle(String title, {String? subtitle}) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Container(
-          width: 4,
-          height: subtitle != null ? 36 : 22,
-          decoration: BoxDecoration(
-            color: Color(0xFFECC77D),
-            borderRadius: BorderRadius.circular(2),
-          ),
-        ),
-        SizedBox(width: 10),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title,
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
-            if (subtitle != null) ...[
-              SizedBox(height: 2),
-              Text(subtitle, style: TextStyle(fontSize: 11, color: Colors.grey[500])),
-            ],
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildRecoCard(Map<String, dynamic> book) {
-    final coverUrl = book['cover_image_url'] as String?;
-    final title    = book['title']       as String? ?? '';
-    final author   = book['author_name'] as String? ?? '';
-
-    final bookMap = {
-      'google_books_id': book['google_books_id'],
-      'title':           title,
-      'author':          author,
-      'cover_image_url': coverUrl,
-      'year':            book['published_year']?.toString() ?? '',
-      'categories':      <String>[],
-    };
-
-    return GestureDetector(
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => BookDetailPage(book: bookMap)),
-      ),
-      child: Container(
-        width: 130,
-        margin: EdgeInsets.only(right: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              height: 160,
-              decoration: BoxDecoration(
-                color: Color(0xFFF5E9D3),
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 8, offset: Offset(0, 4))],
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: coverUrl != null
-                    ? Image.network(coverUrl, fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Center(
-                          child: Icon(Icons.book, size: 36, color: Color(0xFFECC77D).withOpacity(0.4))))
-                    : Center(child: Icon(Icons.book, size: 36, color: Color(0xFFECC77D).withOpacity(0.4))),
-              ),
-            ),
-            SizedBox(height: 10),
-            Text(title,  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-                maxLines: 2, overflow: TextOverflow.ellipsis),
-            SizedBox(height: 2),
-            Text(author, style: TextStyle(fontSize: 11, color: Colors.grey[600]),
-                maxLines: 1, overflow: TextOverflow.ellipsis),
-          ],
-        ),
-      ),
-    );
-  }
 }
+
